@@ -1,0 +1,41 @@
+{
+  "_app": "cadabra",
+  "_v": 1,
+  "state": {
+    "crystal": {
+      "H": 1000,
+      "ratio": 3,
+      "midW": 400,
+      "botW": 200,
+      "zz": 8,
+      "mode": "diamond",
+      "n": 6,
+      "sheetThk": 3,
+      "capZ": 50
+    },
+    "base": {
+      "baseH": 80,
+      "wall": 4,
+      "socketDepth": 25,
+      "ledgeDepth": 20,
+      "flare": 50,
+      "clear": 0.2,
+      "ledgeW": 25,
+      "ledgeThk": 5,
+      "ribThk": 5,
+      "segments": 3
+    }
+  },
+  "view": {
+    "vis": {
+      "crystal": true,
+      "base": true
+    },
+    "styles": {
+      "crystal": "acrylic",
+      "base": "pla"
+    }
+  },
+  "printMat": "pla",
+  "explode": 0
+}
