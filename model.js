@@ -204,13 +204,30 @@ function buildBaseGeom(b, ctx){
 const MATERIALS={ pla:{rho:1.24,price:22}, petg:{rho:1.27,price:25},
                   resin:{rho:1.10,price:40}, abs:{rho:1.04,price:24} };
 const ACRYLIC_DENSITY=1.18;
-const ACRYLIC_RATE_PER_MM=85;    // ~$ per m² per mm of sheet thickness (incl. cutting)
-function crystalEstimate(out, p){
+// Cutter quotes per panel's rectangular bounding box, not its actual cut area
+// (a triangle costs the same as the rectangle it's cut from) — confirmed against
+// quoted prices: 100×100=£2, 200×100=£4, 200×200=£8, 400×200=£16, all of which
+// are exactly bbox-area(mm²) × this rate. Each panel is priced independently
+// (no shared-sheet nesting) and summed — see PROJECT.md decision log.
+const ACRYLIC_RATE_PER_M2 = 200; // £/m² of bounding-box area
+// Unfold a planar face into local 2D coords (same projection as the DXF/SVG
+// export's flatten()) so its axis-aligned bounding box can be measured.
+function flattenFace(f){
+  const o=f[0], u=unit(sub(f[1],o));
+  const nrm=unit(cross(sub(f[1],o),sub(f[2],o)));
+  const v=cross(nrm,u);
+  return f.map(pt=>[dot(sub(pt,o),u), dot(sub(pt,o),v)]);
+}
+function panelBBoxArea(f){
+  const pts2d=flattenFace(f);
+  const xs=pts2d.map(p=>p[0]), ys=pts2d.map(p=>p[1]);
+  return (Math.max(...xs)-Math.min(...xs)) * (Math.max(...ys)-Math.min(...ys));
+}
+function crystalMetrics(out, p){
   const faces=out.faces, map=edgeMapper(faces);
   const uniq=new Set(faces.map(f=>sig3d(f,map))).size;
   let area=0; for(const f of faces) area+=polyArea3D(f);
   const thk=p.sheetThk||3, m2=area/1e6;
-  const cost=m2*ACRYLIC_RATE_PER_MM*thk;
   const grams=(area*thk/1000)*ACRYLIC_DENSITY;
   const rows=[
     ['Panels (total)', faces.length],
@@ -218,21 +235,30 @@ function crystalEstimate(out, p){
     ['Largest edge', Math.round(out.maxEdge)+' mm'],
     ['Sheet area', m2.toFixed(2)+' m²'],
     ['Sheet thickness', thk+' mm'],
-    ['Acrylic mass', grams.toFixed(0)+' g'],
-    ['Est. acrylic', '$'+cost.toFixed(2)] ];
+    ['Acrylic mass', grams.toFixed(0)+' g'] ];
   // 3×(panel B long edge) + 3×(diamond panel long edge) + 3×(panel B 2nd-longest/other vertical edge)
   if(out.panelMeasure) rows.push(['LED strip length', out.panelMeasure.total.toFixed(1)+' mm']);
-  return { cost, rows };
+  let bboxArea=0; for(const f of faces) bboxArea+=panelBBoxArea(f);
+  rows.push(['Bounding-box area (cut cost)', (bboxArea/1e6).toFixed(2)+' m²']);
+  return rows;
 }
-function baseEstimate(out, p, ctx){
-  const mats=ctx.MATERIALS||MATERIALS, m=mats[ctx.printMat]||mats.pla;
-  const cm3=out.vol/1000, grams=cm3*m.rho, cost=grams/1000*m.price;
-  return { cost, rows:[
+function crystalCost(out, p){
+  let bboxArea=0; for(const f of out.faces) bboxArea+=panelBBoxArea(f);
+  return { value:(bboxArea/1e6)*ACRYLIC_RATE_PER_M2, label:'Est. acrylic' };
+}
+function baseMetrics(out, p, ctx){
+  const mats=ctx.MATERIALS||MATERIALS, m=mats[p.material]||mats.pla;
+  const cm3=out.vol/1000, grams=cm3*m.rho;
+  return [
     ['Volume (solid)', cm3.toFixed(0)+' cm³'],
     ['Mass', grams.toFixed(0)+' g'],
-    ['Filament cost', '$'+cost.toFixed(2)],
     ['Interior cavity', Math.round(out.cavityW)+' × '+Math.round(out.cavityH)+' mm'],
-    ['Fits controller', out.fits?'yes':'tight'] ] };
+    ['Fits controller', out.fits?'yes':'tight'] ];
+}
+function baseCost(out, p, ctx){
+  const mats=ctx.MATERIALS||MATERIALS, m=mats[p.material]||mats.pla;
+  const grams=(out.vol/1000)*m.rho;
+  return { value:grams/1000*m.price, label:'Filament cost' };
 }
 
 /* ============================================================ MODEL ========= */
@@ -256,11 +282,13 @@ window.MODEL = {
       ],
       build:(p,ctx)=>buildCrystal(p),
       transform:(p,ctx)=>({ z: ctx.base ? ctx.base.seatZ : 0 }),
-      estimate:(out,p,ctx)=>crystalEstimate(out,p) },
+      metrics:(out,p,ctx)=>crystalMetrics(out,p),
+      cost:(out,p,ctx)=>crystalCost(out,p) },
 
     { id:'base', name:'Base (pedestal)', engine:'direct', fab:'printed', dependsOn:['crystal'],
-      render:{ styles:['pla','clay','metal','wire'], default:'pla' },
+      render:{ styles:['pla','black','darkgrey','clay','metal','wire'], default:'pla' },
       exports:['stl'],
+      materials:['pla','petg','abs'],
       params:[
         { key:'baseH',      label:'Base height',     unit:'mm', min:30, max:350, step:5, default:75, group:'Shell' },
         { key:'wall',       label:'Wall thickness',  unit:'mm', min:2,  max:20,  step:1, default:5 },
@@ -274,7 +302,8 @@ window.MODEL = {
       ],
       build:(p,ctx)=>buildBaseGeom(p,ctx),
       transform:(p,ctx)=>({ z:0 }),
-      estimate:(out,p,ctx)=>baseEstimate(out,p,ctx) },
+      metrics:(out,p,ctx)=>baseMetrics(out,p,ctx),
+      cost:(out,p,ctx)=>baseCost(out,p,ctx) },
   ],
 };
 })();

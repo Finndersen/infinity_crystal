@@ -66,9 +66,13 @@ function buildZip(files){
   return out;
 }
 function panelDXF(pts,label){
-  let s='0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n';
-  s+='0\nLWPOLYLINE\n8\nCUT\n90\n'+pts.length+'\n70\n1\n43\n0\n';
-  for(const p of pts) s+='10\n'+p[0].toFixed(3)+'\n20\n'+p[1].toFixed(3)+'\n';
+  // R12 (AC1009) DXF — the widest-accepted cut-file format. R12 predates LWPOLYLINE,
+  // so a closed outline is a heavyweight POLYLINE (66=1 "vertices follow", 70=1 closed)
+  // + one VERTEX per point + SEQEND. R12 needs no entity handles or subclass markers.
+  let s='0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n';
+  s+='0\nPOLYLINE\n8\nCUT\n66\n1\n70\n1\n';
+  for(const p of pts) s+='0\nVERTEX\n8\nCUT\n10\n'+p[0].toFixed(3)+'\n20\n'+p[1].toFixed(3)+'\n';
+  s+='0\nSEQEND\n8\nCUT\n';
   const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length, cy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
   s+='0\nTEXT\n8\nLABEL\n10\n'+cx.toFixed(2)+'\n20\n'+cy.toFixed(2)+'\n40\n14\n1\n'+label+'\n0\nENDSEC\n0\nEOF\n';
   return s;
@@ -103,24 +107,40 @@ function boot(libs){
   const SCHEMA = MODEL.parts;
   const MATERIALS = MODEL.MATERIALS || { pla:{rho:1.24,price:22}, petg:{rho:1.27,price:25},
                                          resin:{rho:1.10,price:40}, abs:{rho:1.04,price:24} };
+  // MODEL.meta.currency: OPTIONAL symbol prefix for all cost display (default '$').
+  // Chosen at project setup, but it's just a string field — the agent can change
+  // it anytime by editing model.js, no migration needed.
+  const CURRENCY = (MODEL.meta && MODEL.meta.currency) || '$';
+  function fmtCost(v){ return CURRENCY+Number(v).toFixed(2); }
+
+  // part.materials:string[] (keys into MATERIALS) is sugar for a per-part material
+  // picker: it's prepended as a synthetic ChoiceParam so it rides the existing
+  // param state/save-load/UI machinery for free — no separate global needed.
+  function materialLabel(key){ const m=MATERIALS[key]; if(!m) return key;
+    return key.toUpperCase()+' · '+m.rho+' g/cm³ · '+CURRENCY+m.price+'/kg'; }
+  function partParamsWithMaterial(part){
+    if(!part.materials||!part.materials.length) return part.params;
+    return [{ key:'material', label:'Material', type:'choice', group:'Material',
+      options:part.materials.map(k=>[k,materialLabel(k)]), default:part.materials[0] }, ...part.params];
+  }
 
   /* ============================================================ state ========= */
   const LS_KEY='cadabra_'+(MODEL.meta&&MODEL.meta.name?MODEL.meta.name.replace(/\W+/g,'_'):'app')+'_v1';
   const state={};                  // state[partId] = { key: value }
   const view={ vis:{}, styles:{}, collapsed:{}, active:SCHEMA[0].id };
-  let printMat='pla', explode=0;
+  let explode=0;
   function initState(){
     for(const part of SCHEMA){
-      state[part.id]={}; for(const d of part.params) state[part.id][d.key]=d.default;
+      state[part.id]={}; for(const d of partParamsWithMaterial(part)) state[part.id][d.key]=d.default;
       view.vis[part.id]=true; view.styles[part.id]=part.render.default; view.collapsed[part.id]=false;
     }
   }
-  function saveState(){ try{ localStorage.setItem(LS_KEY,JSON.stringify({state,view,printMat,explode})); }catch(e){} }
+  function saveState(){ try{ localStorage.setItem(LS_KEY,JSON.stringify({state,view,explode})); }catch(e){} }
   function loadState(){ try{ const s=localStorage.getItem(LS_KEY); if(!s) return; const o=JSON.parse(s);
     for(const part of SCHEMA){ if(o.state&&o.state[part.id]) Object.assign(state[part.id],o.state[part.id]); }
     if(o.view){ Object.assign(view.vis,o.view.vis||{}); Object.assign(view.styles,o.view.styles||{});
       Object.assign(view.collapsed,o.view.collapsed||{}); }
-    if(o.printMat) printMat=o.printMat; if(typeof o.explode==='number') explode=o.explode;
+    if(typeof o.explode==='number') explode=o.explode;
   } catch(e){} }
   const orderedParts=()=>{           // topological-ish: deps before dependents
     const done=new Set(), out=[]; let guard=0;
@@ -141,7 +161,7 @@ function boot(libs){
   controls.enableRotate=false;                           // rotation is custom (pivot = model centre)
   controls.enablePan=true;                               // pan with right-drag (mouse) or two-finger scroll (trackpad)
   controls.zoomToCursor=true;                            // zoom toward the pointer
-  controls.zoomSpeed=6;
+  controls.zoomSpeed=10;
   scene.add(new THREE.AmbientLight(0xffffff,0.6));
   const d1=new THREE.DirectionalLight(0xffffff,0.85); d1.position.set(1,-1,1.6); scene.add(d1);
   const d2=new THREE.DirectionalLight(0x88e0ff,0.35); d2.position.set(-1,1,0.4); scene.add(d2);
@@ -153,6 +173,8 @@ function boot(libs){
       transmission:0.92,ior:1.3,thickness:6,transparent:true,opacity:0.92,
       side:THREE.FrontSide,attenuationColor:0x9fe8ef,attenuationDistance:600}),
     pla:    new THREE.MeshStandardMaterial({color:0x7c8794,metalness:0.08,roughness:0.7,side:THREE.DoubleSide}),
+    black:  new THREE.MeshStandardMaterial({color:0x1c1c1e,metalness:0.08,roughness:0.65,side:THREE.DoubleSide}),
+    darkgrey:new THREE.MeshStandardMaterial({color:0x45484c,metalness:0.08,roughness:0.68,side:THREE.DoubleSide}),
     clay:   new THREE.MeshStandardMaterial({color:0xd9d2c8,metalness:0,roughness:0.95,side:THREE.DoubleSide}),
     metal:  new THREE.MeshStandardMaterial({color:0xc2cad2,metalness:0.92,roughness:0.28,side:THREE.DoubleSide}),
     wire:   new THREE.MeshBasicMaterial({color:0x9af0f5,wireframe:true}),
@@ -301,7 +323,12 @@ function boot(libs){
       lp.push(a[0],a[1],a[2],b[0],b[1],b[2]); }
     const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));
     const edges=new THREE.LineSegments(lg, part.fab==='printed'?baseLineMat:lineMat);
-    edges.name='edges'; g.add(edges);
+    // direct-engine edges are literal straight polygon sides (built above from
+    // edgeFaces loops) — each rendered segment IS a real edge, so its length is
+    // exactly right for hover readout. Kernel-tier edges (out.geometry branch,
+    // above) are tessellated B-rep curves and are deliberately left untagged:
+    // a tessellation sub-segment's length isn't the true edge/curve length.
+    edges.name='edges'; edges.userData.hoverable=true; g.add(edges);
   }
   function applyVisAndStyle(){
     for(const part of SCHEMA){
@@ -312,6 +339,57 @@ function boot(libs){
       if(edges) edges.visible = view.styles[part.id]!=='wire';
     }
   }
+  // ---- edge-length hover readout (direct-engine parts only — see the
+  // 'hoverable' tag set in renderPartMesh) ----
+  const edgeRaycaster=new THREE.Raycaster();
+  const edgeTip=document.getElementById('edgeTip');
+  const EDGE_OCCLUSION_EPS=0.5;   // mm — edges lying on the nearest face's own
+                                  // boundary land at ~this face's distance; a
+                                  // genuinely hidden edge sits meaningfully behind it.
+  function hoverableEdgeObjects(){
+    const list=[];
+    for(const part of SCHEMA){ if(!view.vis[part.id]) continue;
+      const e=partGroups[part.id].getObjectByName('edges');
+      if(e && e.userData.hoverable) list.push(e); }
+    return list;
+  }
+  function visibleMeshObjects(){
+    const list=[];
+    for(const part of SCHEMA){ if(!view.vis[part.id]) continue;
+      const m=partMeshes[part.id]; if(m) list.push(m); }
+    return list;
+  }
+  function hideEdgeTip(){ if(edgeTip) edgeTip.hidden=true; }
+  renderer.domElement.addEventListener('pointermove', e=>{
+    if(_rot){ hideEdgeTip(); return; }         // don't fight the custom orbit-drag
+    const targets=hoverableEdgeObjects();
+    if(!targets.length){ hideEdgeTip(); return; }
+    const rect=renderer.domElement.getBoundingClientRect();
+    const ndc=new THREE.Vector2(
+      ((e.clientX-rect.left)/rect.width)*2-1,
+      -((e.clientY-rect.top)/rect.height)*2+1);
+    // world-unit pick threshold scaled by camera distance so it feels like a
+    // constant screen-space width regardless of zoom level.
+    edgeRaycaster.params.Line.threshold=camera.position.distanceTo(controls.target)*0.004;
+    edgeRaycaster.setFromCamera(ndc,camera);
+    const hits=edgeRaycaster.intersectObjects(targets,false);
+    if(!hits.length){ hideEdgeTip(); return; }
+    const hit=hits[0];
+    // Reject edges hidden behind a nearer solid face along the same ray —
+    // otherwise an edge on the far side of the part would tooltip right
+    // through whatever's in front of it.
+    const faceHits=edgeRaycaster.intersectObjects(visibleMeshObjects(),false);
+    if(faceHits.length && faceHits[0].distance < hit.distance-EDGE_OCCLUSION_EPS){ hideEdgeTip(); return; }
+    const pos=hit.object.geometry.getAttribute('position');
+    const a=new THREE.Vector3().fromBufferAttribute(pos,hit.index);
+    const b=new THREE.Vector3().fromBufferAttribute(pos,hit.index+1);
+    if(edgeTip){
+      edgeTip.hidden=false; edgeTip.textContent=a.distanceTo(b).toFixed(1)+' mm';
+      edgeTip.style.left=(e.clientX-rect.left+14)+'px'; edgeTip.style.top=(e.clientY-rect.top+14)+'px';
+    }
+  });
+  renderer.domElement.addEventListener('pointerleave',hideEdgeTip);
+
   function eachVertex(out, dz, cb){
     if(out.faces && out.faces.length){
       for(const f of out.faces) for(const v of f) cb(v[0], v[1], v[2]+dz);
@@ -340,7 +418,13 @@ function boot(libs){
     controls.update(); renderer.render(scene,camera); renderGizmo(); }
 
   /* ============================================================ rebuild ======= */
-  function buildCtx(){ return { printMat, MATERIALS }; }
+  function buildCtx(){ return { MATERIALS }; }
+  // Slider debounce exists to stop the expensive WASM `kernel` engine from
+  // re-solving on every mouse-move pixel. `direct` engines are plain JS vertex
+  // math — a full rebuild is sub-millisecond — so schemas with no kernel parts
+  // skip the wait entirely and rebuild on every input event for true live feedback.
+  const HAS_KERNEL_PARTS = SCHEMA.some(p=>p.engine==='kernel');
+  const SLIDER_DEBOUNCE_MS = HAS_KERNEL_PARTS ? 200 : 0;
   let _rebuildSeq=0, _solveCount=0, _didFirstFit=false, _debTimer;
   const _paramHashes={}, _kernelOuts={};
   async function rebuild(){
@@ -366,7 +450,12 @@ function boot(libs){
         if(part.engine==='kernel') _kernelOuts[part.id]=out;
       }
     }catch(err){
-      console.error('build failed:',err); setBadge('build error — see console'); return;
+      console.error('build failed:',err); setBadge('build error — see console');
+      // Scene keeps whatever rendered on the last successful build (lastOuts isn't
+      // reassigned below), so screenshot() would otherwise still return a "valid"
+      // but stale PNG. lastError lets a headless driver detect that.
+      if(window.__app){ window.__app.solving=false; window.__app.lastError=String(err&&err.message||err); }
+      return;
     }
     if(myseq!==_rebuildSeq) return;
     clearHighlight();
@@ -385,16 +474,30 @@ function boot(libs){
     setBadge();
     if(!_didFirstFit){ _didFirstFit=true; fitCamera(); }
     _solveCount++;
-    if(window.__app){ window.__app.solveCount=_solveCount; window.__app.solving=false; }
+    if(window.__app){ window.__app.solveCount=_solveCount; window.__app.solving=false; window.__app.lastError=null; }
   }
   function setBadge(txt){ const b=document.getElementById('badge'); if(b) b.textContent=txt||(MODEL.meta&&MODEL.meta.name?MODEL.meta.name:'ready'); }
+  // metrics() is required (arbitrary computed quantities for the part's card).
+  // cost() is optional — only parts where fabrication cost is meaningful define
+  // it; when present, its value is auto-appended as a row here (single source of
+  // truth, no manual duplication in metrics()) and rolled into the assembly BOM.
+  function partEstimate(part, out, params, ctx){
+    const rows=(part.metrics(out,params,ctx)||[]).slice();
+    let cost;
+    if(typeof part.cost==='function'){
+      const c=part.cost(out,params,ctx);
+      if(c!=null){ const o=(typeof c==='object')?c:{value:c}; cost=o.value;
+        rows.push([o.label||'Cost', fmtCost(o.value)]); }
+    }
+    return { rows, cost };
+  }
   function updateEstimates(outs){
     const ctx=buildCtx();
     let totalCost=0; const costRows=[];
-    for(const part of SCHEMA){ const e=part.estimate(outs[part.id], state[part.id], ctx);
+    for(const part of SCHEMA){ const e=partEstimate(part, outs[part.id], state[part.id], ctx);
       const box=document.getElementById('est_'+part.id);
       if(box) box.innerHTML=e.rows.map(r=>`<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
-      totalCost+=e.cost||0; costRows.push(`${part.name} $${(e.cost||0).toFixed(2)}`); }
+      if(e.cost!=null){ totalCost+=e.cost; costRows.push(`${part.name} ${fmtCost(e.cost)}`); } }
     let h=0;
     for(const part of SCHEMA){ const out=outs[part.id]; if(!out) continue;
       const dz=part.transform?part.transform(state[part.id],ctx).z:0;
@@ -403,14 +506,23 @@ function boot(libs){
     document.getElementById('aParts').textContent=SCHEMA.length;
     document.getElementById('aH').textContent=Math.round(h)+' mm';
     document.getElementById('aFP').textContent=fpPart?Math.round(outs[fpPart.id].footprint)+' mm':'—';
-    document.getElementById('aCost').textContent='$'+totalCost.toFixed(2);
+    const costRow=document.getElementById('aCostRow');
+    if(costRow) costRow.hidden=(costRows.length===0);
+    document.getElementById('aCost').textContent=fmtCost(totalCost);
     document.getElementById('aCost').title=costRows.join('  ·  ');
   }
 
   /* ============================================================ design tab UI == */
   const decimals=step=>{ const s=String(step); return s.includes('.')?s.split('.')[1].length:0; };
   const fmtVal=(v,step)=>Number(v).toFixed(decimals(step));
-  function makeRange(partId,d){
+  // isKernel parts defer the actual solve to the 'change' event (fires once, on
+  // slider release / spinner click / Enter — never mid-drag) instead of 'input'
+  // (fires continuously while dragging). A WASM solve is never real-time anyway,
+  // so there's nothing lost by waiting for the user to commit to a value — and
+  // it means a slow solve for a value the user already dragged past never gets
+  // queued ahead of the one for where they actually stopped. 'input' still fires
+  // for isKernel parts to keep the thumb + numeric readout live during the drag.
+  function makeRange(partId,d,isKernel){
     const row=document.createElement('div'); row.className='prow';
     row.innerHTML=`<label>${d.label} <span class="u">${d.unit||''}</span></label>
       <div class="pin"><input type="range"><input type="number" class="num"></div>`;
@@ -419,10 +531,19 @@ function boot(libs){
     num.step=d.step; if(d.hardMin!=null) num.min=d.hardMin; if(d.hardMax!=null) num.max=d.hardMax;
     const set=v=>{ state[partId][d.key]=v; rng.value=Math.min(d.max,Math.max(d.min,v)); num.value=fmtVal(v,d.step); };
     set(state[partId][d.key]);
-    rng.addEventListener('input',()=>{ set(parseFloat(rng.value)); clearTimeout(_debTimer); _debTimer=setTimeout(rebuild,200); });
+    rng.addEventListener('input',()=>{ set(parseFloat(rng.value)); if(!isKernel) scheduleRebuild(); });
     num.addEventListener('input',()=>{ const v=parseFloat(num.value); if(!isNaN(v)){ state[partId][d.key]=v;
-      rng.value=Math.min(d.max,Math.max(d.min,v)); clearTimeout(_debTimer); _debTimer=setTimeout(rebuild,200); } });
+      rng.value=Math.min(d.max,Math.max(d.min,v)); if(!isKernel) scheduleRebuild(); } });
+    if(isKernel){
+      rng.addEventListener('change',()=>scheduleRebuild());
+      num.addEventListener('change',()=>scheduleRebuild());
+      num.addEventListener('keydown',e=>{ if(e.key==='Enter') scheduleRebuild(); });
+    }
     return row;
+  }
+  function scheduleRebuild(){
+    clearTimeout(_debTimer);
+    if(SLIDER_DEBOUNCE_MS>0) _debTimer=setTimeout(rebuild,SLIDER_DEBOUNCE_MS); else rebuild();
   }
   function makeChoice(partId,d){
     const row=document.createElement('div'); row.className='prow';
@@ -449,17 +570,17 @@ function boot(libs){
       const body=document.createElement('div'); body.className='card-b'+(view.collapsed[part.id]?' collapsed':'');
 
       let curGroup=null, first=true;
-      for(const d of part.params){
+      for(const d of partParamsWithMaterial(part)){
         if(d.group && d.group!==curGroup){ curGroup=d.group;
           const g=document.createElement('div'); g.className='grp'+(first?' first':''); g.textContent=d.group; body.appendChild(g); }
         first=false;
-        body.appendChild(d.type==='choice'?makeChoice(part.id,d):makeRange(part.id,d));
+        body.appendChild(d.type==='choice'?makeChoice(part.id,d):makeRange(part.id,d,part.engine==='kernel'));
       }
       // render style
       const sr=document.createElement('div'); sr.className='selrow';
       sr.innerHTML=`<label>Render style</label><select></select>`;
       const sel=sr.querySelector('select');
-      const styleNames={acrylic:'Translucent acrylic',pla:'Matte (PLA)',clay:'Clay',metal:'Brushed metal',wire:'Wireframe'};
+      const styleNames={acrylic:'Translucent acrylic',pla:'Matte (PLA)',black:'Black (PLA)',darkgrey:'Dark grey (PLA)',clay:'Clay',metal:'Brushed metal',wire:'Wireframe'};
       for(const s of part.render.styles){ const o=document.createElement('option'); o.value=s; o.textContent=styleNames[s]||s;
         if(view.styles[part.id]===s) o.selected=true; sel.appendChild(o); }
       sel.addEventListener('change',()=>{ view.styles[part.id]=sel.value; applyVisAndStyle(); saveState(); });
@@ -545,7 +666,7 @@ function boot(libs){
       const out=lastOuts[part.id]; if(!out) continue;
       hasAny=true;
       const spec=lastExportSpecs[part.id]||{ mode:'solid', pieces:[] };
-      const e=part.estimate(out,state[part.id],ctx);
+      const e=partEstimate(part,out,state[part.id],ctx);
 
       const sec=document.createElement('div'); sec.className='exp-section';
 
@@ -556,7 +677,8 @@ function boot(libs){
         const totalQty=spec.pieces.reduce((a,p)=>a+p.qty,0);
         const areaRow=e.rows.find(r=>String(r[0]).toLowerCase().includes('area'));
         const costRow=e.rows.find(r=>String(r[0]).toLowerCase().includes('cost')||String(r[0]).toLowerCase().includes('est'));
-        const parts=[totalQty+' panels', areaRow?areaRow[1]:null, costRow?String(costRow[1]):('$'+(e.cost||0).toFixed(2))].filter(Boolean);
+        const parts=[totalQty+' panels', areaRow?areaRow[1]:null,
+          costRow?String(costRow[1]):(e.cost!=null?fmtCost(e.cost):null)].filter(Boolean);
         sumHtml=`<span class="exp-sum">${parts.join(' · ')}</span>`;
       }
       head.innerHTML=`<span class="nm">${part.name}</span><span class="fab">${part.fab}</span><span class="sp"></span>${sumHtml}`;
@@ -624,10 +746,23 @@ function boot(libs){
   }
 
   /* ============================================================ doExport ======= */
-  function doExport(part,fmt){
+  async function doExport(part,fmt){
     const out=lastOuts[part.id];
-    if(fmt==='step' && out.blobSTEP){ dl(part.id+'.step', out.blobSTEP()); return; }
-    if(fmt==='stl' && out.blobSTL){ dl(part.id+'.stl', out.blobSTL()); return; }
+    // blobSTEP/blobSTL round-trip to the kernel worker on demand (STL/STEP
+    // aren't generated on every solve — see kernel.js) — show that it's working
+    // rather than let the button sit there looking unresponsive.
+    if((fmt==='step' && out.blobSTEP) || (fmt==='stl' && out.blobSTL)){
+      setBadge('exporting '+fmt.toUpperCase()+'…');
+      try{
+        const blob = fmt==='step' ? await out.blobSTEP() : await out.blobSTL();
+        dl(part.id+'.'+fmt, blob);
+      }catch(err){
+        alert('Export failed: '+err.message);
+      }finally{
+        setBadge();
+      }
+      return;
+    }
     if(fmt==='stl'){ dl(part.id+'.stl', facesToSTL(out.faces, part.id)); return; }
     if(fmt==='dxf'){                         // one DXF per unique panel shape + cutlist (zip)
       const faces=out.faces, map=edgeMapper(faces), groups={}; let gi=0;
@@ -662,23 +797,22 @@ function boot(libs){
   }
 
   /* ============================================================ config I/O ==== */
-  const knownKeys=part=>new Set(part.params.map(d=>d.key));
+  const knownKeys=part=>new Set(partParamsWithMaterial(part).map(d=>d.key));
   function filterKeys(part,obj){ const k=knownKeys(part), o={}; for(const key in obj) if(k.has(key)) o[key]=obj[key]; return o; }
   function refreshAfterLoad(){
-    document.getElementById('printMat').value=printMat;
     document.getElementById('explode').value=explode;
     document.getElementById('vEx').textContent=Math.round(explode);
     buildPartCards(); rebuild(); fitCamera();
   }
   function exportConfig(){
-    const out={ _app:'cadabra', _v:1, state, view:{vis:view.vis,styles:view.styles}, printMat, explode };
+    const out={ _app:'cadabra', _v:1, state, view:{vis:view.vis,styles:view.styles}, explode };
     dl('assembly_design.json', JSON.stringify(out,null,2), 'application/json');
   }
   function importConfig(obj){
     if(obj.state){
       for(const part of SCHEMA){ if(obj.state[part.id]) Object.assign(state[part.id], filterKeys(part,obj.state[part.id])); }
       if(obj.view){ Object.assign(view.vis,obj.view.vis||{}); Object.assign(view.styles,obj.view.styles||{}); }
-      if(obj.printMat) printMat=obj.printMat; if(typeof obj.explode==='number') explode=obj.explode;
+      if(typeof obj.explode==='number') explode=obj.explode;
     } else if(obj.p||obj.b){                          // legacy crystal_designer { p, b, v }
       if(obj.p && state.crystal) Object.assign(state.crystal, filterKeys(SCHEMA[0],obj.p));
       if(obj.b && state.base)    Object.assign(state.base,    filterKeys(SCHEMA[1]||SCHEMA[0],obj.b));
@@ -697,12 +831,11 @@ function boot(libs){
   });
 
   /* ============================================================ controls ====== */
-  document.getElementById('printMat').addEventListener('change',e=>{ printMat=e.target.value; updateEstimates(lastOuts); saveState(); });
   document.getElementById('explode').addEventListener('input',e=>{ explode=parseFloat(e.target.value);
     document.getElementById('vEx').textContent=Math.round(explode); rebuild(); });
   document.getElementById('resetAll').addEventListener('click',()=>{
-    initState(); printMat='pla'; explode=0;
-    document.getElementById('printMat').value='pla'; document.getElementById('explode').value=0;
+    initState(); explode=0;
+    document.getElementById('explode').value=0;
     document.getElementById('vEx').textContent='0';
     buildPartCards(); rebuild(); fitCamera(); });
   const reloadBtn=document.getElementById('reload');
@@ -735,7 +868,7 @@ function boot(libs){
     for(const part of SCHEMA){
       const out=lastOuts[part.id]; if(!out) continue;
       const dz=part.transform?part.transform(state[part.id],ctx).z:0;
-      const e=part.estimate(out,state[part.id],ctx);
+      const e=partEstimate(part,out,state[part.id],ctx);
       const published={}; for(const k of ['vol','volume','footprint','cavityW','cavityH','fits','seatZ','maxEdge','panelThk'])
         if(out[k]!=null) published[k]=out[k];
       const triCount=out.geometry&&out.geometry.index?out.geometry.index.count/3:null;
@@ -750,13 +883,13 @@ function boot(libs){
     report.assembly={
       parts:SCHEMA.length, height:document.getElementById('aH').textContent,
       footprint:document.getElementById('aFP').textContent,
-      bom:document.getElementById('aCost').textContent, printMat,
+      bom:document.getElementById('aCost').textContent,
     };
     return report;
   }
   window.__app={
     setParams(partId,obj){ Object.assign(state[partId],obj); buildPartCards(); rebuild(); return true; },
-    getState(){ return JSON.parse(JSON.stringify({state,view,printMat,explode})); },
+    getState(){ return JSON.parse(JSON.stringify({state,view,explode})); },
     loadConfig(obj){ importConfig(obj); return true; },
     setVisible(partId,v){ view.vis[partId]=v; applyVisAndStyle(); recenter(); },
     setStyle(partId,s){ view.styles[partId]=s; applyVisAndStyle(); },
@@ -768,6 +901,7 @@ function boot(libs){
     ready:true,
     solving:false,
     solveCount:0,
+    lastError:null,
   };
 
   /* ============================================================ run =========== */
@@ -776,12 +910,11 @@ function boot(libs){
   const appSub=document.getElementById('appSub');
   if(appSub && MODEL.meta && MODEL.meta.name) appSub.textContent=MODEL.meta.name+' · edit model.js, then Reload.';
   initState(); loadState();
-  document.getElementById('printMat').value=printMat;
   document.getElementById('explode').value=explode; document.getElementById('vEx').textContent=Math.round(explode);
   buildPartCards(); resize(); fitCamera(); frame();
   if(SCHEMA.some(p=>p.engine==='kernel')) window.CADABRA_KERNEL.ready().catch(()=>{});
   rebuild();
 }
 
-window.CADABRA = { boot, version: "1.0.1" };
+window.CADABRA = { boot, version: "2.4.1" };
 })();
