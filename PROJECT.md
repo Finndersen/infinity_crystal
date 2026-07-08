@@ -93,6 +93,35 @@ Crystal `transform` raises it by `ctx.base.seatZ` so it appears seated in the ba
 
 ## 8. Decision log (newest first)
 
+- 2026-07-01 — Replaced the ad-hoc `$85/m²/mm-thickness` acrylic cost estimate
+  with a real cutter quote: **£200/m² of each panel's rectangular bounding
+  box** (not its actual cut area — a triangle costs the same as the rectangle
+  it's cut from). Confirmed against quoted prices: 100×100=£2, 200×100=£4,
+  200×200=£8, 400×200=£16 — all exactly `bbox_area_mm² × 0.0002`. Each panel is
+  priced on its own bounding box and summed (no shared-sheet nesting/packing —
+  that would give a lower, more realistic total but is a materially bigger
+  algorithm; deferred). `panelBBoxArea()`/`flattenFace()` added to `model.js`,
+  mirroring the runtime's DXF/SVG-export flatten projection. New "Bounding-box
+  area (cut cost)" metrics row added alongside the existing (unchanged)
+  actual-area "Sheet area" row, which still drives the mass estimate. Note: the
+  runtime hardcodes a `$` prefix on all cost rows, so the UI shows this GBP
+  figure as `$` — not fixed, since that's shared plugin behavior affecting the
+  base's PLA cost too.
+
+- 2026-07-01 — Upgraded Cadabra runtime 1.0.1 → 2.0.0 (major). Migrated
+  `model.js` per the breaking change: each part's `estimate(out,p,ctx) →
+  {cost, rows}` split into `metrics(out,p,ctx) → rows` (the old `rows`,
+  minus the manually-duplicated cost line) and `cost(out,p,ctx) →
+  {value, label}` (the old `cost`, now auto-appended as a row and rolled
+  into the assembly BOM total by the runtime). The base part's print
+  material is no longer a global picker (`ctx.printMat`) — it now declares
+  `materials:['pla','petg','abs']` and reads the selection as `p.material`.
+  `index.html` was replaced wholesale by `upgrade_runtime.mjs` (it ships
+  no project-specific customizations, so nothing was lost) — the old
+  global "Print material" `<select>` is gone, replaced by a per-part
+  Material control the runtime auto-renders for any part with
+  `materials:[]`.
+
 - 2026-06-30 — Added a calculated "LED strip length" row to the crystal
   estimate (diamond mode only): `3×(panel B long edge) + 3×(diamond panel long
   edge) + 3×(panel B 2nd-longest/other vertical edge)`. Panel A = the diamond
