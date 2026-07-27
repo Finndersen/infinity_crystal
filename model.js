@@ -29,6 +29,45 @@ function offsetPoly(poly,d){
 const lift=(poly,z)=>poly.map(p=>[p[0],p[1],z]);
 function ringFaces(a,b){ const f=[], n=a.length;
   for(let i=0;i<n;i++){ const j=(i+1)%n; f.push([a[i],a[j],b[j],b[i]]); } return f; }
+// Rib corrugation for the skirt-inner wall. `ribLayout` picks evenly-spaced angular
+// positions around the loop; `resampleForRibs` inserts, at each of those positions, a
+// narrow trapezoidal notch (two shoulder points a small angular half-width apart) into
+// a 2D loop — with an optional inward radial `depth` applied to the notch points. The
+// SAME layout is applied to every loop in the affected chain (the two wall loops AND
+// the plain loops the caps share, at depth 0) so all loops keep identical vertex count
+// and correspondence, and ringFaces between the two wall loops then produces genuine
+// full-height vertical rib RIDGES down the inner flare, while the caps stay flat bands.
+// ribThk=0 ⇒ every depth is 0 ⇒ the notches are coplanar with the wall ⇒ no visible ribs.
+function ribLayout(n, ribCount){
+  // fractional positions t∈[0,n) along the loop perimeter, one per rib. Phase-shifted
+  // by half a rib-spacing so ribs sit AWAY from the base polygon's own vertices (which
+  // would otherwise collide with a rib notch and break its geometry).
+  const step=n/ribCount, pos=[];
+  for(let k=0;k<ribCount;k++) pos.push((k+0.5)*step);
+  return pos;
+}
+// Walk the closed loop edge-by-edge, emitting each original vertex and, wherever a rib
+// falls strictly inside an edge (with room for both shoulders), a shoulder–ridge–shoulder
+// notch: the two shoulders stay on the wall, the ridge apex is pushed radially inward by
+// `depth`. Edge-ordered emission keeps the output vertices monotonic with no coincident
+// duplicates (the source of non-manifold/degenerate edges), and applying the SAME layout
+// to every loop keeps all loops in matching correspondence for a single manifold.
+function resampleForRibs(loop, layout, halfWidth, depth){
+  const n=loop.length, out=[];
+  const pushIn=(p,d)=>{ const r=Math.hypot(p[0],p[1])||1; return [p[0]-d*p[0]/r, p[1]-d*p[1]/r]; };
+  const at=(i,f)=>{ const j=(i+1)%n; return [loop[i][0]+(loop[j][0]-loop[i][0])*f, loop[i][1]+(loop[j][1]-loop[i][1])*f]; };
+  for(let i=0;i<n;i++){
+    out.push(loop[i].slice());
+    // ribs whose centre lies within edge i, ordered by their fractional offset
+    const here=layout.map(c=>c-i).filter(f=>f>halfWidth && f<1-halfWidth).sort((a,b)=>a-b);
+    for(const f of here){
+      out.push(at(i, f-halfWidth));            // left shoulder (on wall)
+      out.push(pushIn(at(i, f), depth));       // ridge apex (pushed in)
+      out.push(at(i, f+halfWidth));            // right shoulder (on wall)
+    }
+  }
+  return out;
+}
 function polyArea(poly){ let a=0; const n=poly.length;
   for(let i=0;i<n;i++){ const p=poly[i], q=poly[(i+1)%n]; a+=p[0]*q[1]-q[0]*p[1]; }
   return Math.abs(a)/2; }
@@ -136,6 +175,14 @@ function buildCrystal(p){
 // Hollow pedestal: COLLAR (thin tube hugging the crystal) + SKIRT (flared outer shell).
 //   footTop = baseH - socketDepth  →  skirt/collar junction
 //   seatZ   = footTop - ledgeDepth →  collar floor (recessed ledge); crystal rests here
+//
+// Built as ONE continuous closed 2-manifold: an OUTER boundary polyline
+// (SoG@0 → Ofn@footTop → Ot@baseH) and an INNER boundary polyline
+// (SiG@0 → Ofn2@footTop → Os@seatZ → ledge → Is@seatZ → bore → It@baseH),
+// joined only at the top rim cap (Ot→It) and the bottom rim cap (SiG→SoG) —
+// the same pattern the top/bottom caps already used. Every intermediate loop
+// is shared by exactly two ring bands (see 2026-07-22 decision log entry for
+// the full derivation).
 function buildBaseGeom(b, ctx){
   const G=ctx.crystal; const C=G.bottom;
   const {wall, socketDepth:sd, ledgeW, ledgeThk, flare, clear, baseH, ledgeDepth:ld}=b;
@@ -150,49 +197,77 @@ function buildBaseGeom(b, ctx){
   const It=offsetPoly(sTop,cl),   Ot=offsetPoly(sTop,cl+wall);
   const fi=z=>cl+wall+flare*(footTop-z)/footTop;
   const SiG=offsetPoly(sFoot,fi(0)), SoG=offsetPoly(sFoot,fi(0)+wall);
-  let faces=[].concat(
-    ringFaces(lift(It,baseH),   lift(Ifn,footTop)), ringFaces(lift(Ifn,footTop), lift(Is,seatZ)),
-    ringFaces(lift(Os,seatZ),   lift(Ofn,footTop)), ringFaces(lift(Ofn,footTop), lift(Ot,baseH)),
-    ringFaces(lift(Ot,baseH),   lift(It,baseH)),
-    ringFaces(lift(SoG,0),      lift(Ofn,footTop)),
-    ringFaces(lift(Ofn,footTop),lift(SiG,0)),
-    ringFaces(lift(SiG,0),      lift(SoG,0)));
   const Lin=offsetPoly(C,-ledgeW);
-  const ftO=lift(Os,seatZ),          ftI=lift(Lin,seatZ),
-        fbO=lift(Os,seatZ-ledgeThk), fbI=lift(Lin,seatZ-ledgeThk);
-  faces=faces.concat(ringFaces(ftO,ftI),ringFaces(fbI,fbO),ringFaces(ftI,fbI),ringFaces(fbO,ftO));
-  // Quadrilateral-prism fins: perimeter A→C→B→D (CW in r-z).
-  //   A=skirt-inner floor, B=collar-inner at ledge underside, C=ledge-inner corner,
-  //   D=collar-inner raised by wall mm above footTop so A→D is approximately
-  //   parallel to the skirt inner face (SiG→Ofn).
+
+  // footTop junction: the 2026-06-29 "single sharp corner" design pinched the
+  // skirt-inner wall and the collar-outer-lower wall onto the SAME loop (Ofn)
+  // that the outer skin (skirt-outer + collar-outer-upper) also uses — 4 bands
+  // sharing one loop, and zero wall thickness exactly there (non-manifold,
+  // unprintable). Fix (2026-07-22): give the inner-facing walls their own
+  // loop, Ofn2, offset radially inward of Ofn by a finite rim width — the
+  // outer skin keeps its sharp corner at Ofn, the inner wall now corners at
+  // Ofn2, and the two boundaries simply no longer touch at footTop (same
+  // pattern already used for the top/bottom caps: outer and inner surfaces
+  // only meet at deliberate cap rings, nowhere else).
+  const rimW = Math.min(wall*0.4, Math.max(wall-0.5, 0.5));
+  const Ofn2 = offsetPoly(sFoot, cl+wall-rimW);
+
+  // Ribs: narrow, full-height vertical ridges running down the inner flare wall.
+  // The ridge is created by resampling the inner-wall loops so that, at each rib
+  // angular position, a narrow notch is pushed radially inward (by ribDepth);
+  // ringFaces between the resampled top (Ofn2r@footTop) and bottom (SiGr@0) loops
+  // then sweeps those notches into full-height vertical fins. To keep the whole
+  // part a single manifold, EVERY loop is resampled with the SAME rib layout so
+  // all bands still share matching vertex counts/correspondence — but only the
+  // two inner-wall loops carry a non-zero ridge depth; all other loops are
+  // resampled at depth 0 (geometrically unchanged, just extra colinear vertices).
+  // ribThk=0 ⇒ no resampling at all ⇒ the original plain loops and flat wall.
   const ribThk = b.ribThk || 0;
-  const zD = Math.min(baseH - 1, footTop + wall/2);
-  const ID = offsetPoly(G.section(zD - seatZ), cl);
-  if(ribThk > 0){
-    const nv=SiG.length, hw=ribThk/2;
-    for(let i=0;i<nv;i++){
-      const A=[SiG[i][0], SiG[i][1], 0];
-      const B=[Is[i][0],  Is[i][1],  seatZ-ledgeThk];  // collar inner at ledge underside
-      const C=[Lin[i][0], Lin[i][1], seatZ-ledgeThk];  // ledge inner corner (same z as B)
-      const D=[ID[i][0],  ID[i][1],  zD];               // collar inner, raised for A→D ∥ skirt inner
-      const rm=Math.hypot(A[0],A[1])||1;
-      const tx=-A[1]/rm, ty=A[0]/rm;
-      const o=(p,s)=>[p[0]+tx*s,p[1]+ty*s,p[2]];
-      const AL=o(A,-hw),AR=o(A,hw),BL=o(B,-hw),BR=o(B,hw),CL=o(C,-hw),CR=o(C,hw);
-      const DL=o(D,-hw),DR=o(D,hw);
-      faces.push([AL,CL,BL,DL]);      // left cap  (CW)
-      faces.push([AR,DR,BR,CR]);      // right cap (CCW)
-      faces.push([AL,CL,CR,AR]);      // A→C: inner slope
-      faces.push([CL,BL,BR,CR]);      // C→B: ledge underside (upward normal, visible from socket)
-      faces.push([BL,DL,DR,BR]);      // B→D: diagonal inner face
-      faces.push([DL,AL,AR,DR]);      // D→A: back face, flush with skirt inner
-    }
-  }
+  const ribbed = ribThk>0;
+  const ribCount = ribbed ? Math.max(6, Math.min(12, 2*C.length)) : 0;
+  const ribDepth = ribbed ? 2*ribThk + 3 : 0;        // clearly-visible inward fin depth (mm)
+  const ribHalfW = 0.06;                              // half rib width, in fractional-index units (narrow fin)
+  const layout   = ribbed ? ribLayout(C.length, ribCount) : null;
+  const rib=(loop,depth)=> ribbed ? resampleForRibs(loop, layout, ribHalfW, depth) : loop;
+  const Isr=rib(Is,0), Osr=rib(Os,0), Ifnr=rib(Ifn,0), Itr=rib(It,0), Otr=rib(Ot,0),
+        Ofnr=rib(Ofn,0), SoGr=rib(SoG,0), Linr=rib(Lin,0),
+        Ofn2r=rib(Ofn2, ribDepth), SiGr=rib(SiG, ribDepth);   // inner-wall loops: ridged
+
+  const faces=[].concat(
+    // outer skin: bottom rim → skirt-outer → collar-outer-upper → top rim
+    ringFaces(lift(SoGr,0),      lift(Ofnr,footTop)),        // skirt-outer
+    ringFaces(lift(Ofnr,footTop),lift(Otr,baseH)),          // collar-outer-upper
+    ringFaces(lift(Otr,baseH),   lift(Itr,baseH)),           // top rim cap
+    // bore (inner cavity wall): top rim → footTop → seatZ
+    ringFaces(lift(Itr,baseH),   lift(Ifnr,footTop)),        // bore-wall-upper
+    ringFaces(lift(Ifnr,footTop),lift(Isr,seatZ)),           // bore-wall-lower
+    // ledge (recessed support lip): seatZ, spans Lin→Is (NOT Lin→Os — see
+    // 2026-07-22 decision log; this is what makes Is@seatZ shared by exactly
+    // bore-wall-lower + ledge-top, and Os@seatZ shared by exactly
+    // ledge-outer-wall + collar-outer-lower)
+    ringFaces(lift(Isr,seatZ),           lift(Linr,seatZ)),            // ledge-top
+    ringFaces(lift(Linr,seatZ),          lift(Linr,seatZ-ledgeThk)),   // ledge-inner-wall
+    ringFaces(lift(Linr,seatZ-ledgeThk), lift(Osr,seatZ-ledgeThk)),    // ledge-bottom
+    ringFaces(lift(Osr,seatZ-ledgeThk),  lift(Osr,seatZ)),             // ledge-outer-wall
+    ringFaces(lift(Osr,seatZ),           lift(Ofn2r,footTop)),         // collar-outer-lower (rehomed to Ofn2)
+    ringFaces(lift(Ofn2r,footTop),       lift(SiGr,0)),                // skirt-inner: full-height vertical rib ridges
+    ringFaces(lift(SiGr,0),      lift(SoGr,0)));            // bottom rim cap
+
   const tube=(P0,P1,h)=>prismatoid(polyArea(P0),polyArea(midPoly(P0,P1)),polyArea(P1),h);
   const collar=(tube(Os,Ofn,recess)+tube(Ofn,Ot,collarH))-(tube(Is,Ifn,recess)+tube(Ifn,It,collarH));
-  const skirt =tube(SoG,Ofn,footTop)-tube(SiG,Ofn,footTop);
+  const skirt =tube(SoG,Ofn,footTop)-tube(SiG,Ofn2,footTop);
   const vFloor=ledgeThk*Math.max(0,polyArea(Os)-polyArea(Lin));
-  const vol=Math.max(0,collar+skirt+vFloor);
+  // Ribs are full-height vertical fins swept down the inner flare wall, each a
+  // narrow triangular ridge protruding inward by ~ribDepth over the wall height.
+  // Approximate each as a triangular prism (½ · base-width · ribDepth · height)
+  // so `vol` tracks ribThk sensibly without integrating the true swept notch.
+  let vRibs=0;
+  if(ribbed){
+    const perim=SiG.reduce((s,p,i)=>{ const q=SiG[(i+1)%SiG.length]; return s+Math.hypot(q[0]-p[0],q[1]-p[1]); },0);
+    const ribBase=2*ribHalfW*(perim/SiG.length);     // rib base width along the wall
+    vRibs = ribCount * 0.5*ribBase*ribDepth*footTop;
+  }
+  const vol=Math.max(0,collar+skirt+vFloor+vRibs);
   const cavityW=2*minR(offsetPoly(sFoot, fi(seatZ-ledgeThk))), cavityH=seatZ-ledgeThk;
   const fits=cavityW>=60&&cavityH>=30;
   const rOut=Math.max(maxR(SoG),maxR(Ot));
@@ -290,7 +365,7 @@ window.MODEL = {
       exports:['stl'],
       materials:['pla','petg','abs'],
       params:[
-        { key:'baseH',      label:'Base height',     unit:'mm', min:30, max:350, step:5, default:75, group:'Shell' },
+        { key:'baseH',      label:'Base height',     unit:'mm', min:30, max:350, step:5, default:80, group:'Shell' },
         { key:'wall',       label:'Wall thickness',  unit:'mm', min:2,  max:20,  step:1, default:5 },
         { key:'socketDepth',label:'Collar height',   unit:'mm', min:0,  max:150, step:5, default:25 },
         { key:'ledgeDepth', label:'Ledge depth (recess)', unit:'mm', min:0, max:120, step:5, default:20 },
