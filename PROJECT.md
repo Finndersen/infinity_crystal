@@ -65,50 +65,177 @@ over triangular mode.
 
 ## 6. Geometry / engine decisions (model.js)
 
-Both parts use the **direct** engine (analytic vertex math, no WASM):
+The two parts use **different engines**:
 
-- **Crystal** — built as zero-thickness face panels, then optionally thickened
-  outward by `sheetThk` for display. The `faces` array (core, zero-thickness)
-  drives DXF/SVG panel export and the base section calculation.
-  `renderFaces` / `edgeFaces` are the thick-panel display versions.
-  The `section(h)` function returns the crystal cross-section at height `h`
-  above the seat — consumed by the base to compute collar and skirt profiles.
-- **Base (pedestal)** — `dependsOn:['crystal']`; reads `ctx.crystal.bottom`,
-  `ctx.crystal.section`, and `ctx.crystal.panelThk`. Builds a COLLAR (thin tube
-  hugging the crystal's outer face) and a SKIRT (flared outer shell), joined at
-  `footTop`. Modelled as a single closed 2-manifold: one continuous OUTER
-  boundary polyline (skirt-outer → collar-outer-upper) and one continuous
-  INNER boundary polyline (skirt-inner → collar-outer-lower → ledge →
-  bore-wall → top rim), meeting only at the top rim cap (`Ot→It`) and bottom
-  rim cap (`SiG→SoG`) — every other loop is shared by exactly two ring bands.
-  The skirt-inner wall's ridge loop at `footTop` (`Ofn2`) sits a small finite
-  rim width inside the outer skin's loop (`Ofn`) so the wall never pinches to
-  zero thickness there (see 2026-07-22 decision log). The ledge (recessed
-  support lip) spans `Lin→Is` (not `Lin→Os`), with the collar/skirt wall's own
-  bottom closed off via the ledge's own walls, not a separate cap. Ribs
-  (`ribThk`) are narrow, full-height vertical fins swept down the inner flare
-  wall: the inner-wall loops are resampled (`ribLayout` / `resampleForRibs`) so
-  that at each of ~6–12 evenly-spaced angular positions a narrow notch is
-  pushed radially inward, and `ringFaces` between the resampled top (`Ofn2`)
-  and bottom (`SiG`) loops sweeps those notches into visible ridges. Every
-  other loop is resampled with the same layout at depth 0 so all bands keep
-  matching correspondence (single manifold). `ribThk=0` skips resampling
-  entirely → flat wall, no ribs. Volume estimated with the prismatoid formula
-  plus a triangular-prism term per fin.
+- **Crystal** — **direct** engine (analytic vertex math, no WASM). Built as
+  zero-thickness face panels, then optionally thickened outward by `sheetThk`
+  for display. The `faces` array (core, zero-thickness) drives DXF/SVG panel
+  export and the base section calculation. `renderFaces` / `edgeFaces` are the
+  thick-panel display versions. The `section(h)` function returns the crystal
+  cross-section at height `h` above the seat — consumed by the base to compute
+  collar and skirt profiles.
+- **Base (pedestal)** — **kernel** engine (replicad / OpenCASCADE WASM; see
+  `runtime/kernel.js`). `dependsOn:['crystal']`; reads `ctx.crystal.bottom`,
+  `ctx.crystal.section`, `ctx.crystal.panelThk`. The direct engine has no
+  boolean union, so it could only emit the base as a face-soup that was never
+  reconciled into one solid (7 shells, open + non-manifold edges — see
+  2026-07-22 / 2026-07-27 log). The base is now built from real B-rep booleans
+  and is watertight *by measurement*, not assumption.
+  Same thin-shell design as before, reproduced as three overlapping solid
+  bodies that are fused (`buildBaseGeom` precomputes every profile polygon on
+  the main thread and passes them as plain arrays into `runInWorker`, which may
+  reference only `(replicad, p)`):
+  - **COLLAR** — thin crystal-hugging tube, `seatZ→baseH`: outer loft
+    `Os→Ofn→Ot` minus inner loft `Is→Ifn→It` (bored through the top).
+  - **SKIRT** — thin flared shell, `0→footTop`: outer loft `SoG→Ofn` minus
+    inner loft `SiG→Ofn2` (open at the base).
+  - **LEDGE** — recessed seat plate (annulus `Os→Lin`) with a central **wiring
+    hole** (`Lin`) punched through it — a genuine tunnel connecting the socket
+    to the under-ledge cavity (the on-disk STL is therefore genus-1, χ=0, still
+    a single closed watertight solid).
+  - **RIBS** (`ribThk`) — 6 buttress gussets (one per base-polygon corner) filling
+    the cavity pocket bounded by the flare inner face, the collar/ledge outer face
+    and the ledge underside. Each is a 6-point profile in the corner's radial
+    `(r,z)` plane — flare@0 → flare@`footTop` → `Ofn`@`footTop` → `Os`@`seatZ` →
+    `Os`@`ledgeBot` → shelf inner edge@`ledgeBot`, closing diagonally back down —
+    drawn on the `XZ` plane and rotated to its azimuth. Rather than fusing fins
+    onto the body (which fails — see below), each is **carved OUT of the skirt's
+    interior cutter** (`skirtInner.cut(fin)`), so it's left behind as solid
+    material integral to the skirt. Containment and flushness come from the
+    boolean, not from tuning: the outer edge is pushed `ribM≈2 mm` *past* the flare
+    so `skirtOuter` clips it exactly at the outer skin (flush, no gap, never proud
+    of the outer face, and embedded along its full height — which is what welds it
+    in); the inner edge is pushed `ribI≈1 mm` *into* the collar/ledge so that fuse
+    joins overlapping volumes (`ribI < wall`, so the fin stays inside the collar
+    wall and never intrudes into the crystal socket).
+    Every profile radius is sampled **across the fin's full width** (`acrossFin`),
+    not just along its centre line: a fin is a flat slab, so its faces are planes at
+    one radius while the profile curves away off-axis. Take the `min` for a face the
+    fin must penetrate (collar/ledge outer) and the `max` for an edge it must not
+    overshoot (shelf inner, flare inner). Centre-line-only sampling under-reaches at
+    sharp corners, where the profile recedes fastest — at the default config the
+    off-axis drop is 1.55 mm at the sharp corners vs 0.76 mm at the shallow ones, so
+    a fixed 1 mm push left the sharp corners short and visibly unfused while the
+    shallow ones looked fine. `ribThk=0` ⇒ no ribs.
+    The pocket does **not** stop at the shelf: above `seatZ` it continues between
+    the collar outer face and the flare inner face, closing only where those two
+    converge just below `footTop`. Capping the fin at `seatZ` leaves exactly that
+    triangle unfilled, so the fin follows the collar outer face all the way up.
+    The pocket is bounded by the flare's **inner** face, so the outer edge tracks
+    the `SiG→Ofn2` (skirt-inner) loft — sampling the outer `SoG→Ofn` wall instead
+    leaves the rib short of the flare, because the inner wall flares out faster
+    going down.
+  The collar/skirt profiles are offset from the crystal's **true outer silhouette**
+  (`G.outerSection(h)` — a slice through the 3 mm-thick outer faces) by `clear`
+  alone, NOT from the analytic section by `clear+panelThk`. A flat radial
+  `+panelThk` over-reserves on tilted facets (panels thicken along their normals,
+  so their radial bulge is only `panelThk·|n_xy|`), which showed up as a visible
+  socket gap; hugging the sliced outer silhouette gives a uniform `clear`
+  perpendicular gap on every facet.
+  Skirt/collar overlap at the `footTop` rim and the ledge overlaps the collar
+  bottom (both robust fuses of overlapping volumes); the ribs are subtractive so
+  they never rely on a fuse. Volume/mass come straight from OCC (`out.volume`),
+  not an analytic estimate.
 
 Key published fields:
-- crystal → `{ faces, maxEdge, zg, bottom, section, panelThk, renderFaces, edgeFaces }`
-- base → `{ faces, vol, footprint, cavityW, cavityH, fits, seatZ, loops }`
+- crystal → `{ faces, maxEdge, zg, bottom, section, outerSection, panelThk, renderFaces, edgeFaces }`
+  (`outerSection(h)` = the true 3 mm-thick outer silhouette at height `h`, sliced
+  from the thickened outer faces; the base offsets its collar from this by `clear`)
+- base → `{ geometry, edges, volume, mesh, blobSTL, blobSTEP }` (from the kernel)
+  merged with `{ footprint, cavityW, cavityH, fits, seatZ }` (published for the
+  crystal's placement and the metrics rows)
 
 Crystal `transform` raises it by `ctx.base.seatZ` so it appears seated in the base.
 
 ## 7. Open questions / TODO
 
 - Decide whether to model the LED strip channel inside the crystal bottom.
-- Consider adding a cable exit hole param to the base.
 - Engrave panel labels + edge match-marks on the DXF cut files; account for acrylic joint type (currently butt-joint face outlines, no kerf or thickness offset).
 
 ## 8. Decision log (newest first)
+
+- 2026-07-29 — **Fixed the socket clearance and reworked the ribs.**
+  - *Clearance.* The collar showed a visible gap (~2 mm) despite `clear=0.2`.
+    Root cause: profiles were offset from the analytic (zero-thickness) section by
+    `clear+panelThk`, a flat *radial* offset. But panels thicken along their facet
+    normals, so their radial bulge is only `panelThk·|n_xy|` (≈0.6·thk on the
+    tilted lower facets, varying per facet) — a uniform radial `+thk` can only fit
+    the steepest facets and is loose on the rest. Fix: crystal now exposes
+    `outerSection(h)` (a horizontal slice through the real 3 mm-thick outer faces,
+    reconstructed as sharp seam corners); the collar/skirt offset from *that* by
+    `clear` alone → uniform 0.2 mm perpendicular gap on every facet (verified
+    numerically). Panels stay thickened outward (joined at inner edges) as before.
+  - *Ribs.* Additive fin-fusing never welded (the fin's outer edge runs parallel
+    to the skirt wall → coincident faces → OCC returns a compound, `shells>1`).
+    Switched to **subtractive**: fins are carved out of the skirt's interior
+    cutter, leaving them as integral skirt material, and reshaped as gussets that
+    fill the pocket between the flare inner face, the ledge/collar outer face and
+    the ledge underside (§6).
+  - *The `radiusAt()` sign bug — root cause of every rib symptom.* The ray/segment
+    solve had `s` negated, so the `s>0` test picked edges *behind* the ray and
+    returned the **opposite** side's radius. The base hexagon alternates long/short
+    corners every 60°, and 180° is an odd multiple of 60°, so every sample landed
+    on the wrong corner type: long corners got the short radius (rib fell short of
+    the flare ⇒ the visible gaps, "half the ribs don't attach") and the shelf-edge
+    sample was likewise swapped (tip too small ⇒ "extends beyond the shelf edge").
+    One sign fixed all of it. **Lesson:** the same helper had been copied into the
+    measurement scripts, so they agreed with the model and both were wrong — what
+    caught it was cross-sectioning the *exported mesh*, which shares no code with
+    the model. Verify against the artifact, not a reimplementation.
+  - *Sample across the fin's width, not along its centre line.* A fin is a flat
+    slab — its faces are planes at a single radius — but the profile it meets curves
+    away off-axis, fastest at the sharpest corners. Sampling only on the centre line
+    made a fixed 1 mm push-in under-reach at the sharp corners (off-axis drop
+    1.55 mm) while working at the shallow ones (0.76 mm), leaving a visible unfused
+    ledge on half the fins. `acrossFin()` now samples both fin edges too: `min` for
+    a face to penetrate, `max` for an edge not to overshoot. Same failure mode as
+    the shelf-edge tip, same fix — this is the *third* symptom traced to sampling a
+    curved profile at a single angle, so treat "flat slab meets curved profile" as
+    always needing a width-aware sample.
+  - *The pocket continues above the shelf.* Capping the fin at `seatZ` left a
+    triangular void bounded by the fin's top edge, the collar's outer face and the
+    flare's inner face — the pocket only closes where collar-outer and flare-inner
+    converge (≈`footTop`−2 at the default config). The profile now runs up the
+    collar outer face to `footTop`, filling it.
+  - Result, measured on the exported `base.stl` at the real design config: radial
+    solid spans at each rib azimuth are a **single continuous span** from the shelf
+    inner edge (below the shelf) or the collar outer face (above it) out to the
+    outer skin, at every height from `z=0` to `footTop` — no gaps anywhere. Inner
+    ends land exactly on `Lin`; off-corner rays still show only the plain walls with
+    the pocket void between them, confirming ribs exist at corners only.
+    `shells:1, boundary:0, non-manifold:0`, on-disk STL included.
+  - Added `scripts/probe_base.mjs` (model-specific headless kernel probe:
+    manifold + report + screenshot + STL export; survives the cold-boot the
+    generic `verify.mjs` can't). Takes `CONFIG=exports/assembly_design2.json` to
+    drive the **real saved design** rather than schema defaults — the two differ
+    (`baseH` 75 vs 80, `ribThk` 4 vs 3, …), so verify against the config.
+
+- 2026-07-27 — **Migrated the base to the kernel (replicad/OCC) engine.** The
+  2026-07-22 direct-engine re-stitch produced a valid-on-paper manifold but the
+  ribs still read as faceted flare faces and hand-stitching thin shells into a
+  guaranteed-watertight solid was fragile. Rebuilt `buildBaseGeom` as an async
+  kernel part: same thin-shell design (flared skirt + crystal-hugging collar +
+  recessed ledge + wiring hole + 6 buttress ribs), now assembled from real
+  boolean lofts/cuts/fuses in `runInWorker` (§6). Key points:
+  - Watertightness is now **measured, not assumed**: `window.__app.manifold()`
+    runs the same weld-and-classify analysis on the kernel's OCC `mesh` as it
+    does on analytic `faces`. Verified end-to-end — in-memory mesh *and* the
+    exported `exports/base.stl` both report `shells:1, boundary:0,
+    non-manifold:0` (4430 tris; genus-1 for the wiring tunnel).
+  - **Ribs must overlap, not touch.** OCC `fuse` silently absorbs/drops a body
+    that only touches the shell at a face/edge (the same "not boolean-joined"
+    failure class, one layer down). Each fin now pokes a small bounded amount
+    into the ledge slab and skirt wall so it welds. Cut from 12→6 ribs (one per
+    primary direction) — faithful to the original and ~halves the boolean cost.
+  - Base now exports **STEP + STL** (watertight B-rep). `exports/base.stl`
+    regenerated at preview mesh tolerance (0.05 mm) — `blobSTL()`'s default
+    tessellation produced a 64 MB / 300k-triangle file, fixed in `kernel.js`.
+  - Runtime additions (also to be upstreamed): `out.mesh` exposed from the
+    kernel; `manifold()` measures kernel parts; `window.__app.exportBlob(id,
+    fmt)` regenerates an export headlessly.
+  - Note: first kernel solve is a cold ~30–60 s (CDN replicad + OCC WASM, no
+    browser cache). `verify.mjs`'s fixed timeouts can't survive that yet — see
+    the framework-improvement notes for `~/projects/cadabra`.
 
 - 2026-07-22 — Rebuilt `buildBaseGeom` so the base exports as a single
   watertight manifold solid (was 7 disconnected shells with open holes and
