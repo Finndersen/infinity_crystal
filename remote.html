@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Crystal">
+<meta name="theme-color" content="#08090f">
+<title>Infinity Crystal Remote</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308090f'/%3E%3Cpolygon points='32,4 50,24 44,58 20,58 14,24' fill='none' stroke='%2338e8ff' stroke-width='3'/%3E%3Cpolygon points='32,4 50,24 32,32 14,24' fill='%23ff2ea6' fill-opacity='0.35'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #08090f;
+    --card: #111320;
+    --card2: #181b2d;
+    --border: rgba(255,255,255,0.08);
+    --text: #eef1ff;
+    --muted: #8a92b2;
+    --cyan: #38e8ff;
+    --magenta: #ff2ea6;
+    --gold: #ffb84d;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(circle at 15% -10%, rgba(255,46,166,0.16), transparent 45%),
+                radial-gradient(circle at 85% 5%, rgba(56,232,255,0.14), transparent 45%),
+                var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    padding-bottom: env(safe-area-inset-bottom, 24px);
+  }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px; padding-top: env(safe-area-inset-top, 4px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 19px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 999px; padding: 6px 11px; font-size: 12px; color: var(--muted);
+    cursor: pointer;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #ff5555; }
+  .dot.ok { background: #36e694; box-shadow: 0 0 8px #36e694; }
+  .dot.wait { background: var(--gold); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 14px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+  }
+  .label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .now-title {
+    font-size: 18px; font-weight: 700; margin: 0 0 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .now-sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+
+  .transport { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--card2); color: var(--text);
+    border-radius: 12px; padding: 11px 10px; font-size: 14px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary {
+    background: linear-gradient(135deg, rgba(255,46,166,0.28), rgba(56,232,255,0.22));
+    border-color: rgba(56,232,255,0.45);
+  }
+  .btn.off-active {
+    background: rgba(255,80,80,0.22); border-color: rgba(255,80,80,0.5); color: #ffb3b3;
+  }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+
+  .slider-row { margin-top: 8px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  input[type=range] {
+    width: 100%; height: 6px; border-radius: 6px; background: #232842;
+    appearance: none; -webkit-appearance: none; outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--cyan), var(--magenta));
+    box-shadow: 0 0 10px rgba(56,232,255,0.5); cursor: pointer;
+  }
+
+  .pl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pl-card {
+    position: relative; background: var(--card2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 13px 12px; cursor: pointer; text-align: left;
+    transition: border-color 0.15s, transform 0.08s, box-shadow 0.15s;
+  }
+  .pl-card:active { transform: scale(0.98); }
+  .pl-card.active {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 1px rgba(56,232,255,0.35), 0 6px 20px rgba(56,232,255,0.14);
+  }
+  .pl-name { font-size: 15px; font-weight: 700; margin: 0 0 3px; color: var(--text); padding-right: 22px; }
+  .pl-meta { font-size: 11px; color: var(--muted); }
+  .pl-edit {
+    position: absolute; top: 8px; right: 8px; width: 26px; height: 26px;
+    border-radius: 8px; border: none; background: rgba(255,255,255,0.06);
+    color: var(--muted); font-size: 13px; cursor: pointer;
+  }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; }
+  .tab {
+    border: 1px solid var(--border); background: var(--card2); color: var(--muted);
+    border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+  }
+  .tab.active { color: var(--text); border-color: var(--magenta); background: rgba(255,46,166,0.18); }
+
+  .pat-list { display: grid; grid-template-columns: 1fr; gap: 6px; max-height: 360px; overflow-y: auto; }
+  .pat-item {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 9px 11px; border-radius: 12px; background: var(--card2);
+    border: 1px solid transparent; cursor: pointer; font-size: 14px; color: var(--text);
+  }
+  .pat-item.active { border-color: var(--cyan); background: rgba(56,232,255,0.10); font-weight: 600; }
+  .pat-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pat-thumb {
+    width: 100%; height: 18px; border-radius: 6px;
+    background: #07080e; display: block;
+  }
+  .pat-tag { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.07); color: var(--muted); flex-shrink: 0; }
+  .pat-tags { display: inline-flex; gap: 5px; align-items: center; flex-shrink: 0; }
+  .e-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; }
+  .e1 { background: rgba(138,146,178,0.18); color: #b5bddb; }
+  .e2 { background: rgba(56,232,255,0.16); color: #5ef0ff; }
+  .e3 { background: rgba(176,108,255,0.20); color: #d3a6ff; }
+  .e4 { background: rgba(255,46,166,0.22); color: #ff7ac7; }
+
+  .live-wrap { position: relative; margin: 10px 0 12px; border-radius: 10px; overflow: hidden; background: #07080e; border: 1px solid var(--border); }
+  #liveStrip { display: block; width: 100%; height: 22px; }
+  .live-marks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); padding: 3px 8px 4px; background: rgba(0,0,0,0.35); }
+  .prog-wrap { display: none; margin: -4px 0 12px; }
+  .prog-wrap.show { display: block; }
+  .prog-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .prog-track { height: 4px; border-radius: 4px; background: #1d2238; overflow: hidden; }
+  .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--magenta)); transition: width 0.25s linear; }
+
+  .av-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span {
+    position: absolute; inset: 0; border-radius: 999px; background: #232842;
+    border: 1px solid var(--border); cursor: pointer; transition: background 0.2s;
+  }
+  .switch span:before {
+    content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--text); transition: transform 0.2s;
+  }
+  .switch input:checked + span { background: linear-gradient(135deg, var(--magenta), var(--cyan)); border-color: transparent; }
+  .switch input:checked + span:before { transform: translateX(20px); }
+  .av-body { display: none; margin-top: 10px; }
+  .av-body.show { display: block; }
+  .meter-wrap { position: relative; height: 14px; border-radius: 8px; background: #090b14; border: 1px solid var(--border); overflow: hidden; margin: 6px 0 4px; }
+  .meter-inst { position: absolute; top: 0; bottom: 0; left: 0; width: 0%; background: rgba(255,255,255,0.18); transition: width 0.2s ease; }
+  .meter-fill { position: relative; height: 100%; width: 0%; background: linear-gradient(90deg, #6b8cff, var(--cyan), #b06cff, var(--magenta)); transition: width 0.4s ease; }
+  .meter-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,0.28); pointer-events: none; }
+  .tier-labels { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; font-size: 10px; color: var(--muted); text-align: center; margin-bottom: 8px; }
+  .tier-labels span.on { color: var(--text); font-weight: 700; }
+  .av-status { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .av-selects { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .av-selects label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .av-selects select {
+    width: 100%; background: var(--card2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 9px; padding: 7px 8px; font-size: 12px;
+  }
+
+  .host-bar { display: none; gap: 8px; margin-bottom: 12px; }
+  .host-bar.show { display: flex; }
+  .host-bar input {
+    flex: 1; background: var(--card2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 9px 11px; font-size: 14px;
+  }
+
+  /* Modal */
+  .modal-bg {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+    backdrop-filter: blur(6px); z-index: 50; align-items: flex-end; justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 520px; max-height: 86vh; overflow-y: auto;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px 20px 0 0; padding: 18px 16px 28px;
+  }
+  .modal h2 { margin: 0 0 12px; font-size: 17px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .field input, .field select {
+    width: 100%; background: var(--card2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 14px;
+  }
+  .check-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+  .check-row {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    border-radius: 10px; background: var(--card2); font-size: 13px; cursor: pointer;
+  }
+  .check-row input { width: 18px; height: 18px; accent-color: var(--cyan); }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-actions .btn { flex: 1; }
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    background: #1d2238; border: 1px solid var(--cyan); color: var(--text);
+    padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 99;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 64 64"><polygon points="32,4 50,24 44,58 20,58 14,24" fill="none" stroke="#38e8ff" stroke-width="4"/><polygon points="32,4 50,24 32,32 14,24" fill="#ff2ea6" fill-opacity="0.45"/></svg>
+      <h1>Infinity Crystal</h1>
+    </div>
+    <div class="pill" id="connPill" title="Tap to change Pixelblaze IP">
+      <span class="dot wait" id="connDot"></span>
+      <span id="connText">Connecting…</span>
+    </div>
+  </header>
+
+  <div class="host-bar" id="hostBar">
+    <input id="hostInput" placeholder="192.168.1.106" inputmode="url">
+    <button class="btn btn-sm primary" id="hostSave">Connect</button>
+    <a class="btn btn-sm" id="ideLink" href="/" target="_blank">IDE ↗</a>
+  </div>
+
+  <!-- Now Playing + Transport + Brightness -->
+  <div class="card">
+    <div class="label">
+      <span>Now Playing</span>
+      <span id="fpsText">—</span>
+    </div>
+    <div class="now-title" id="nowTitle">Connecting…</div>
+    <div class="now-sub" id="nowSub">Waiting for Pixelblaze</div>
+
+    <div class="live-wrap">
+      <canvas id="liveStrip" width="340" height="22"></canvas>
+      <div class="live-marks"><span>Base</span><span>Girdle (60cm)</span><span>Apex (106cm)</span></div>
+    </div>
+
+    <div class="prog-wrap" id="progWrap">
+      <div class="prog-head">
+        <span id="progLabel">Playlist timer</span>
+        <span id="progTime">—</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+    </div>
+
+    <div class="transport">
+      <button class="btn" id="btnPlayPause" title="Toggle playlist auto-advance">▶ Cycle</button>
+      <button class="btn primary" id="btnNext">⏭ Next</button>
+      <button class="btn" id="btnPower">⏻ Off</button>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-head">
+        <span>Brightness</span>
+        <span id="briVal">—</span>
+      </div>
+      <input type="range" id="briSlider" min="0" max="1" step="0.005" value="0.2">
+    </div>
+
+    <div id="liveControls"></div>
+  </div>
+
+  <!-- Multi-Playlist Deck -->
+  <div class="card">
+    <div class="label">
+      <span>Playlists</span>
+      <button class="btn btn-sm" id="btnNewPl">+ New</button>
+    </div>
+    <div class="pl-grid" id="plGrid"></div>
+  </div>
+
+  <!-- Auto-Vibe (4-Tier Energy DJ) -->
+  <div class="card">
+    <div class="av-head">
+      <div>
+        <div class="label" style="margin:0">Auto-Vibe DJ (4 Energy Tiers)</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">Smoothly picks patterns matching live room energy</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="avToggle"><span></span></label>
+    </div>
+    <div class="av-body" id="avBody">
+      <div class="slider-head"><span>Vibe Energy (20s avg)</span><span id="avMeterVal">—</span></div>
+      <div class="meter-wrap">
+        <div class="meter-inst" id="avMeterInst"></div>
+        <div class="meter-fill" id="avMeterFill"></div>
+        <div class="meter-tick" style="left:25%"></div>
+        <div class="meter-tick" style="left:50%"></div>
+        <div class="meter-tick" style="left:75%"></div>
+      </div>
+      <div class="tier-labels" id="avTierLabels">
+        <span data-t="1">1 Zen</span>
+        <span data-t="2">2 Lounge</span>
+        <span data-t="3">3 Upbeat</span>
+        <span data-t="4">4 Peak</span>
+      </div>
+      <div class="av-status" id="avStatus">Listening to Pixelblaze Sensor Board…</div>
+      <div class="av-selects">
+        <div>
+          <label>Auto-Vibe Scope</label>
+          <select id="avScope">
+            <option value="full">Full Auto (Tiers 1–4)</option>
+            <option value="party">Party Dynamic (Tiers 2–4)</option>
+          </select>
+        </div>
+        <div>
+          <label>Min Hold Per Pattern</label>
+          <select id="avDwell">
+            <option value="30">30 seconds</option>
+            <option value="45">45 seconds</option>
+            <option value="60">1 minute</option>
+            <option value="90">90 seconds</option>
+            <option value="120">2 minutes</option>
+          </select>
+        </div>
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Mic Sensitivity Bias</span><span id="avBiasVal">50%</span></div>
+        <input type="range" id="avBiasSlider" min="0.1" max="1.0" step="0.02" value="0.5">
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick-Launch Patterns -->
+  <div class="card">
+    <div class="label">
+      <span>Quick Launch</span>
+      <span id="patCount"></span>
+    </div>
+    <div class="tabs" id="patTabs">
+      <button class="tab active" data-filter="playlist" id="tabPlaylist">In Playlist</button>
+      <button class="tab" data-filter="all">All</button>
+      <button class="tab" data-filter="chill">Custom Chill</button>
+      <button class="tab" data-filter="sound">Custom Sound</button>
+      <button class="tab" data-filter="preset">Presets</button>
+    </div>
+    <div class="pat-list" id="patList"></div>
+  </div>
+</div>
+
+<!-- Playlist Editor Modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">Edit Playlist</h2>
+    <div class="field">
+      <label>Playlist Name</label>
+      <input id="plNameInput" placeholder="e.g. Late Night">
+    </div>
+    <div class="field">
+      <label>Time Per Pattern</label>
+      <select id="plDurInput">
+        <option value="20000">20 seconds</option>
+        <option value="30000">30 seconds</option>
+        <option value="45000">45 seconds</option>
+        <option value="60000">1 minute</option>
+        <option value="90000">90 seconds</option>
+        <option value="120000">2 minutes</option>
+        <option value="300000">5 minutes</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Included Patterns</label>
+      <div class="check-list" id="plCheckList"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="btnModalCancel">Cancel</button>
+      <button class="btn off-active" id="btnModalDelete" style="display:none">Delete</button>
+      <button class="btn primary" id="btnModalSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // Known curated catalog with Energy Tiers (1=Zen, 2=Lounge, 3=Upbeat, 4=Peak)
+  const SEED_PATTERNS = [
+    // Custom Chill (Tiers 1-2)
+    { id: "XW8HEdQn5ZBb5Ky3k", name: "Crystal - Diamond Quartz", cat: "chill", e: 1 },
+    { id: "796DwxKxJCryCKhrc", name: "Crystal - Hearthfire", cat: "chill", e: 1 },
+    { id: "88HhfactHAxTuT69r", name: "Crystal - Pocket Galaxy", cat: "chill", e: 1 },
+    { id: "BbcKgFfeTGiNLuQ4u", name: "Crystal - Hypnotic Color Drift", cat: "chill", e: 1 },
+    { id: "KefDiwatDTDmEfHh3", name: "Crystal - Molten Opal", cat: "chill", e: 1 },
+    { id: "i6zEssHfA9gWDLEwn", name: "Crystal - Bioluminescent Swarm", cat: "chill", e: 2 },
+    { id: "SgALwZKS3iD6S9x6B", name: "Crystal - Dichroic Drift", cat: "chill", e: 2 },
+    { id: "Ld385cAb9udaedxtQ", name: "Crystal - Prism Obelisk", cat: "chill", e: 2 },
+    { id: "fD8aPb27j4m47PdJg", name: "Crystal - Prism Sparks", cat: "chill", e: 2 },
+    { id: "LAnnBiQLiNX8QmPNy", name: "Crystal - Fireworks", cat: "chill", e: 2 },
+    // Custom Sound (Tiers 2-4)
+    { id: "fHKvcCzXgCPHAtZqF", name: "Crystal Sound - Ambient Bursts", cat: "sound", e: 2 },
+    { id: "Sx3GKEEwkpTdfrjAR", name: "Crystal Sound - Spectrum Spire", cat: "sound", e: 3 },
+    { id: "hbYk8SfBoCWMkm4B6", name: "Crystal Sound - Spectral Ripples", cat: "sound", e: 3 },
+    { id: "abD4xHabGZPCF4GeY", name: "Crystal Sound - Frequency Fountain", cat: "sound", e: 3 },
+    { id: "vkQqtXW8A6A7KAruY", name: "Crystal Sound - Quartz Supernova", cat: "sound", e: 3 },
+    { id: "ybaDCt3w7uaB2hsBn", name: "Crystal Sound - Drop Stacker", cat: "sound", e: 3 },
+    { id: "G46C46EKXRfZJMPTi", name: "Crystal Sound - Crown Reactor", cat: "sound", e: 4 },
+    { id: "q9xD8TdNBN2ifbzqN", name: "Crystal Sound - Dichroic Cathedral", cat: "sound", e: 4 },
+    { id: "j2T5SxxvM7AAArN2A", name: "Crystal Sound - Chaos Dust", cat: "sound", e: 4 },
+    { id: "wLcigEuZvtQSBn7jv", name: "Crystal Sound - Railgun", cat: "sound", e: 4 },
+    { id: "DNbCEwScGHy6iqfY8", name: "Crystal Sound - Bass Swarm", cat: "sound", e: 4 },
+    { id: "6ChKWfX6cpCPPMf4K", name: "Crystal Sound - Kinetic Sparks", cat: "sound", e: 4 },
+    // Favorite Presets
+    { id: "7XT2JNLkLaXc3erFX", name: "slow color shift", cat: "preset", e: 1 },
+    { id: "wDn9FrZh8zZfKweL4", name: "rainbow melt", cat: "preset", e: 2 },
+    { id: "pxH7PgGxoM7WPrFWs", name: "millipede", cat: "preset", e: 2 },
+    { id: "D2xuondCcLLi2jvMr", name: "spin cycle", cat: "preset", e: 2 },
+    { id: "aE5YEvSnbXWsu5ob2", name: "pulse 2D", cat: "preset", e: 2 },
+    { id: "8gjB89jqQojktXgc4", name: "sparks", cat: "preset", e: 2 },
+    { id: "FaJD9BrFGvxoSQ2Rg", name: "sparks center", cat: "preset", e: 2 },
+    { id: "ro9Gei457fBoxop9Y", name: "xorcery 2D/3D", cat: "preset", e: 3 },
+    { id: "6tZ3ig9CKQZST3K7Z", name: "Stacker", cat: "preset", e: 3 },
+    { id: "RFQ83888m35aJfJMZ", name: "sound - rays", cat: "preset", e: 3 },
+    { id: "uSDprvKsfmKv722Pw", name: "sound - pew-pew-pew!", cat: "preset", e: 4 },
+    { id: "tEu6S5RBBFnKxMjBK", name: "sound - Starburst 2", cat: "preset", e: 4 },
+  ];
+
+  const DEFAULT_PLAYLISTS = [
+    {
+      id: "chill", name: "Chill / Ambient", ms: 90000,
+      items: [
+        "XW8HEdQn5ZBb5Ky3k","wDn9FrZh8zZfKweL4","i6zEssHfA9gWDLEwn","pxH7PgGxoM7WPrFWs",
+        "KefDiwatDTDmEfHh3","D2xuondCcLLi2jvMr","SgALwZKS3iD6S9x6B","ro9Gei457fBoxop9Y",
+        "88HhfactHAxTuT69r","aE5YEvSnbXWsu5ob2","fD8aPb27j4m47PdJg","fHKvcCzXgCPHAtZqF",
+        "BbcKgFfeTGiNLuQ4u","LAnnBiQLiNX8QmPNy","796DwxKxJCryCKhrc","Ld385cAb9udaedxtQ",
+        "7XT2JNLkLaXc3erFX","8gjB89jqQojktXgc4","FaJD9BrFGvxoSQ2Rg"
+      ]
+    },
+    {
+      id: "party", name: "Party / Sound", ms: 45000,
+      items: [
+        "q9xD8TdNBN2ifbzqN","uSDprvKsfmKv722Pw","vkQqtXW8A6A7KAruY","tEu6S5RBBFnKxMjBK",
+        "wLcigEuZvtQSBn7jv","RFQ83888m35aJfJMZ","DNbCEwScGHy6iqfY8","6tZ3ig9CKQZST3K7Z",
+        "ybaDCt3w7uaB2hsBn","abD4xHabGZPCF4GeY","6ChKWfX6cpCPPMf4K","Sx3GKEEwkpTdfrjAR",
+        "fHKvcCzXgCPHAtZqF","hbYk8SfBoCWMkm4B6","j2T5SxxvM7AAArN2A","G46C46EKXRfZJMPTi"
+      ]
+    },
+    {
+      id: "cozy", name: "Cozy Evening", ms: 120000,
+      items: [
+        "796DwxKxJCryCKhrc","KefDiwatDTDmEfHh3","XW8HEdQn5ZBb5Ky3k",
+        "88HhfactHAxTuT69r","BbcKgFfeTGiNLuQ4u","Ld385cAb9udaedxtQ","i6zEssHfA9gWDLEwn"
+      ]
+    },
+    {
+      id: "all", name: "All Favorites", ms: 60000,
+      items: SEED_PATTERNS.map(p => p.id)
+    }
+  ];
+
+  const STORAGE_KEY = "crystal_remote_playlists_v1";
+  const HOST_KEY = "crystal_remote_host";
+  const ACTIVE_PL_KEY = "crystal_remote_active_pl";
+
+  let playlists = loadPlaylists();
+  let activePlId = localStorage.getItem(ACTIVE_PL_KEY) || "";
+  let patterns = [...SEED_PATTERNS];
+  let patById = Object.fromEntries(patterns.map(p => [p.id, p]));
+  let activeId = "";
+  let runSequencer = false;
+  let sequencerMode = 0;
+  let brightness = 0.2;
+  let lastOnBrightness = 0.25;
+  let currentFilter = "playlist";
+  let livePlaylistItems = [];
+  let plTotalMs = 0;
+  let plRemMs = 0;
+  let plSyncAt = 0;
+  let editingPlId = null;
+
+  // Auto-Vibe 4-Tier DJ state (persisted in localStorage)
+  const AV_KEY = "crystal_remote_autovibe_v2";
+  let av = (() => {
+    try { const s = JSON.parse(localStorage.getItem(AV_KEY)); if (s) return s; } catch {}
+    return { enabled: false, scope: "party", dwell: 60, bias: 0.5 };
+  })();
+  let avPollTimer = null;
+  let avVibeScore = 0;      // slow ~20s rolling vibe (0..1)
+  let avInstPrev = 0;       // previous sample for punch/variance detection
+  let avPunch = 0;          // smoothed beat/dynamic punchiness
+  let avElapsed = 0;        // seconds on current pattern
+  let avJumpSecs = 0;       // sustained seconds of >=2 tier jump (fast override)
+  let avRecentIds = [];     // avoid repeating recently played patterns
+  function saveAV() { try { localStorage.setItem(AV_KEY, JSON.stringify(av)); } catch {} }
+
+  let ws = null;
+  let reconnectTimer = null;
+  let briTimer = null;
+
+  // Per-pattern waterfall thumbnail Image cache & sequential queue (gentle on ESP32)
+  const thumbImg = {};
+  const thumbChunks = {};
+  let thumbQueue = [];
+  let thumbBusy = false;
+
+  // Animate all visible pattern previews by playing back each 150-row waterfall JPEG row-by-row
+  // (exact same trick Pixelblaze's original UI uses — zero extra Wi-Fi traffic!)
+  let animRow = 0;
+  let lastAnim = 0;
+  function animateThumbs(ts) {
+    if (ts - lastAnim >= 33) { // ~30 FPS playback
+      lastAnim = ts;
+      animRow++;
+      const canvases = document.querySelectorAll("canvas[data-thumb]");
+      for (let i = 0; i < canvases.length; i++) {
+        const c = canvases[i];
+        const img = thumbImg[c.dataset.thumb];
+        if (!img || !img.complete || !img.naturalHeight) continue;
+        const ctx = c.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        const row = animRow % img.naturalHeight;
+        ctx.drawImage(img, 0, row, img.naturalWidth, 1, 0, 0, c.width, c.height);
+      }
+    }
+    requestAnimationFrame(animateThumbs);
+  }
+  requestAnimationFrame(animateThumbs);
+
+  const liveCanvas = document.getElementById("liveStrip");
+  const liveCtx = liveCanvas ? liveCanvas.getContext("2d") : null;
+
+  function drawLiveFrame(bytes) {
+    if (!liveCtx) return;
+    const count = Math.floor((bytes.length - 1) / 3);
+    if (count <= 0) return;
+    const w = liveCanvas.width, h = liveCanvas.height;
+    const step = w / count;
+    liveCtx.fillStyle = "#07080e";
+    liveCtx.fillRect(0, 0, w, h);
+    for (let i = 0; i < count; i++) {
+      const r = bytes[1 + i * 3], g = bytes[2 + i * 3], b = bytes[3 + i * 3];
+      if (r || g || b) {
+        liveCtx.fillStyle = `rgb(${r},${g},${b})`;
+        liveCtx.fillRect(i * step, 0, Math.ceil(step), h);
+      }
+    }
+    // Subtle girdle marker at 60/106 (~56.6%)
+    liveCtx.fillStyle = "rgba(255,255,255,0.28)";
+    liveCtx.fillRect(Math.round(w * (60 / 106)), 0, 1, h);
+  }
+
+  function pumpThumbQueue() {
+    if (thumbBusy || !thumbQueue.length || !ws || ws.readyState !== 1) return;
+    const nextId = thumbQueue.shift();
+    if (thumbImg[nextId]) { pumpThumbQueue(); return; }
+    thumbBusy = true;
+    ws.send(JSON.stringify({ getPreviewImg: nextId }));
+    // Safety timeout in case a pattern has no preview image
+    setTimeout(() => { if (thumbBusy) { thumbBusy = false; pumpThumbQueue(); } }, 1800);
+  }
+
+  function queueThumbs(ids) {
+    for (const id of ids) {
+      if (!thumbImg[id] && !thumbQueue.includes(id)) thumbQueue.push(id);
+    }
+    pumpThumbQueue();
+  }
+
+  const $ = id => document.getElementById(id);
+  const defaultHost = (location.hostname && location.hostname !== "localhost" && location.protocol.startsWith("http"))
+    ? location.hostname
+    : (localStorage.getItem(HOST_KEY) || "192.168.1.106");
+  let host = defaultHost;
+
+  function loadPlaylists() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return JSON.parse(JSON.stringify(DEFAULT_PLAYLISTS));
+  }
+  function savePlaylists() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(playlists)); } catch {}
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1900);
+  }
+
+  function setConn(state, text) {
+    $("connDot").className = "dot " + state;
+    $("connText").textContent = text;
+  }
+
+  function send(obj) {
+    if (ws && ws.readyState === 1) {
+      ws.send(JSON.stringify(obj));
+      return true;
+    }
+    toast("Not connected to Pixelblaze");
+    return false;
+  }
+
+  function connect() {
+    clearTimeout(reconnectTimer);
+    if (ws) { try { ws.close(); } catch {} }
+    $("hostInput").value = host;
+    $("ideLink").href = "http://" + host + "/";
+    setConn("wait", "Connecting…");
+
+    try {
+      ws = new WebSocket("ws://" + host + ":81");
+      ws.binaryType = "arraybuffer";
+    } catch (e) {
+      setConn("", "Error");
+      return;
+    }
+
+    ws.onopen = () => {
+      setConn("ok", host);
+      thumbBusy = false;
+      ws.send(JSON.stringify({ getConfig: true }));
+      ws.send(JSON.stringify({ getPlaylist: "_defaultplaylist_" }));
+      ws.send(JSON.stringify({ listPrograms: true }));
+      ws.send(JSON.stringify({ sendUpdates: true }));
+      pumpThumbQueue();
+    };
+
+    ws.onclose = () => {
+      setConn("", "Offline");
+      reconnectTimer = setTimeout(connect, 2500);
+    };
+    ws.onerror = () => {
+      setConn("", "Offline");
+    };
+
+    let listChunks = [];
+    ws.onmessage = (ev) => {
+      if (typeof ev.data !== "string") {
+        const bytes = new Uint8Array(ev.data);
+        if (!bytes.length) return;
+        const type = bytes[0];
+        // Type 5: live real-time RGB LED preview frame
+        if (type === 5 && bytes.length > 4) {
+          drawLiveFrame(bytes);
+          return;
+        }
+        // Type 4: pattern waterfall JPEG thumbnail (2-byte header + 17-byte ascii id + jpeg)
+        if (type === 4 && bytes.length > 19) {
+          const flags = bytes[1];
+          const id = new TextDecoder().decode(bytes.subarray(2, 19)).trim();
+          if (flags & 1) thumbChunks[id] = [];
+          if (!thumbChunks[id]) thumbChunks[id] = [];
+          thumbChunks[id].push(bytes.subarray(19));
+          if (flags & 4) {
+            const blob = new Blob(thumbChunks[id], { type: "image/jpeg" });
+            delete thumbChunks[id];
+            const img = new Image();
+            img.src = URL.createObjectURL(blob);
+            thumbImg[id] = img;
+            thumbBusy = false;
+            pumpThumbQueue();
+          }
+          return;
+        }
+        // Type 7: listPrograms text chunks
+        if (type === 7 && bytes.length > 2) {
+          const flags = bytes[1];
+          if (flags & 1) listChunks = [];
+          listChunks.push(new TextDecoder().decode(bytes.subarray(2)));
+          if (flags & 4) parseProgramList(listChunks.join(""));
+        }
+        return;
+      }
+
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch { return; }
+
+      if (msg.fps !== undefined) {
+        $("fpsText").textContent = Math.round(msg.fps) + " FPS";
+      }
+      if (msg.vars && av.enabled) {
+        handleAutoVibeVars(msg.vars);
+      }
+      if (msg.brightness !== undefined) {
+        brightness = msg.brightness;
+        if (brightness > 0.01) lastOnBrightness = brightness;
+        updateBrightnessUI();
+      }
+      if (msg.sequencerMode !== undefined) sequencerMode = msg.sequencerMode;
+      if (msg.runSequencer !== undefined) {
+        runSequencer = !!msg.runSequencer;
+        updateTransportUI();
+      }
+      if (msg.activeProgram) {
+        activeId = msg.activeProgram.activeProgramId || activeId;
+        const name = msg.activeProgram.name || (patById[activeId] && patById[activeId].name) || activeId;
+        $("nowTitle").textContent = name;
+        renderLiveControls(msg.activeProgram.controls || {});
+        updateTransportUI();
+        renderPatternList();
+        if (sequencerMode === 2 && ws && ws.readyState === 1) {
+          ws.send(JSON.stringify({ getPlaylist: "_defaultplaylist_" }));
+        }
+      }
+      if (msg.playlist && msg.playlist.items) {
+        livePlaylistItems = msg.playlist.items.map(it => it.id);
+        plTotalMs = msg.playlist.ms || (msg.playlist.items[msg.playlist.position || 0]?.ms) || 0;
+        plRemMs = (typeof msg.playlist.remainingMs === "number") ? msg.playlist.remainingMs : plTotalMs;
+        plSyncAt = Date.now();
+        const len = msg.playlist.items.length;
+        const pos = (msg.playlist.position || 0) + 1;
+        const plObj = playlists.find(p => p.id === activePlId);
+        const plName = plObj ? plObj.name : "Playlist";
+        $("nowSub").textContent = sequencerMode === 2
+          ? `${plName} • ${pos} / ${len}` + (runSequencer ? "" : " (Holding)")
+          : (av.enabled ? "Auto-Vibe DJ active" : "Single pattern mode");
+        updateProgressUI();
+        renderPatternList();
+      }
+    };
+  }
+
+  function parseProgramList(text) {
+    const seen = new Set();
+    const merged = [];
+    for (const line of text.split("\n")) {
+      const parts = line.split("\t");
+      if (parts.length < 2) continue;
+      const id = parts[0].trim();
+      const name = parts[1].trim();
+      if (!id || !name || seen.has(id)) continue;
+      seen.add(id);
+      const seed = patById[id];
+      const cat = seed ? seed.cat : (name.startsWith("Crystal Sound") ? "sound" : (name.startsWith("Crystal -") ? "chill" : "preset"));
+      merged.push({ id, name, cat });
+    }
+    if (merged.length) {
+      // Keep curated favorites first in a clean order, then any remaining device patterns
+      const seedIds = new Set(SEED_PATTERNS.map(p => p.id));
+      const extras = merged.filter(p => !seedIds.has(p.id));
+      const liveById = Object.fromEntries(merged.map(p => [p.id, p]));
+      patterns = SEED_PATTERNS.filter(p => liveById[p.id]).map(p => ({ ...p, name: liveById[p.id].name })).concat(extras);
+      patById = Object.fromEntries(patterns.map(p => [p.id, p]));
+      renderPatternList();
+    }
+  }
+
+  function updateBrightnessUI() {
+    $("briSlider").value = brightness;
+    $("briVal").textContent = Math.round(brightness * 100) + "%";
+    const isOff = brightness <= 0.004;
+    $("btnPower").textContent = isOff ? "⏻ On" : "⏻ Off";
+    $("btnPower").classList.toggle("off-active", isOff);
+  }
+
+  function updateTransportUI() {
+    const cycling = (sequencerMode === 2 && runSequencer);
+    $("btnPlayPause").textContent = cycling ? "⏸ Hold" : "▶ Cycle";
+    $("btnPlayPause").classList.toggle("primary", !cycling && sequencerMode === 2);
+    updateProgressUI();
+  }
+
+  function fmtSec(s) {
+    const t = Math.max(0, Math.ceil(s));
+    const m = Math.floor(t / 60), r = t % 60;
+    return m > 0 ? `${m}m ${String(r).padStart(2, "0")}s` : `${r}s`;
+  }
+
+  function updateProgressUI() {
+    const wrap = $("progWrap");
+    if (av.enabled) {
+      const dwell = av.dwell || 60;
+      const pct = Math.max(0, Math.min(100, (avElapsed / dwell) * 100));
+      wrap.classList.add("show");
+      $("progLabel").textContent = "Auto-Vibe DJ";
+      $("progTime").textContent = `Next in ${fmtSec(dwell - avElapsed)}`;
+      $("progFill").style.width = pct.toFixed(1) + "%";
+      return;
+    }
+    if (sequencerMode === 2 && plTotalMs > 0) {
+      const elapsedSinceSync = runSequencer ? (Date.now() - plSyncAt) : 0;
+      const rem = Math.max(0, plRemMs - elapsedSinceSync);
+      const pct = Math.max(0, Math.min(100, ((plTotalMs - rem) / plTotalMs) * 100));
+      wrap.classList.add("show");
+      $("progLabel").textContent = runSequencer ? "Next pattern in playlist" : "Holding on current pattern";
+      $("progTime").textContent = runSequencer ? fmtSec(rem / 1000) : "Paused";
+      $("progFill").style.width = pct.toFixed(1) + "%";
+      return;
+    }
+    wrap.classList.remove("show");
+  }
+  setInterval(updateProgressUI, 250);
+
+  function renderLiveControls(controls) {
+    const box = $("liveControls");
+    const keys = Object.keys(controls).filter(k => k.startsWith("slider"));
+    if (!keys.length) { box.innerHTML = ""; return; }
+    box.innerHTML = keys.map(k => {
+      const label = k.replace(/^slider/, "").replace(/([A-Z])/g, " $1").trim();
+      const raw = controls[k];
+      const val = (typeof raw === "number" && Number.isFinite(raw) && raw >= 0 && raw <= 1) ? raw : 0.5;
+      return `
+        <div class="slider-row">
+          <div class="slider-head"><span>${label}</span><span id="val_${k}">${Math.round(val*100)}%</span></div>
+          <input type="range" min="0" max="1" step="0.01" value="${val}" data-ctrl="${k}">
+        </div>`;
+    }).join("");
+    box.querySelectorAll("input[data-ctrl]").forEach(inp => {
+      let t = null;
+      inp.addEventListener("input", () => {
+        const k = inp.dataset.ctrl;
+        const v = parseFloat(inp.value);
+        const span = $("val_" + k);
+        if (span) span.textContent = Math.round(v * 100) + "%";
+        clearTimeout(t);
+        t = setTimeout(() => send({ setControls: { [k]: v } }), 40);
+      });
+      inp.addEventListener("change", () => {
+        const k = inp.dataset.ctrl;
+        const v = parseFloat(inp.value);
+        send({ setControls: { [k]: v }, save: true });
+      });
+    });
+  }
+
+  function activatePlaylist(pl) {
+    const items = pl.items.map(id => ({ id, ms: pl.ms }));
+    if (!items.length) { toast("Playlist is empty"); return; }
+    if (!send({ playlist: { id: "_defaultplaylist_", items }, save: true })) return;
+    setTimeout(() => send({ sequencerMode: 2, runSequencer: true }), 120);
+    setTimeout(() => send({ activeProgramId: items[0].id }), 240);
+    setTimeout(() => send({ getPlaylist: "_defaultplaylist_" }), 420);
+    activePlId = pl.id;
+    livePlaylistItems = [...pl.items];
+    localStorage.setItem(ACTIVE_PL_KEY, pl.id);
+    // Switch Quick Launch to "In Playlist" so you immediately see & pick from its tracks
+    currentFilter = "playlist";
+    $("patTabs").querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.filter === "playlist"));
+    renderPlaylists();
+    renderPatternList();
+    toast("Loaded: " + pl.name);
+  }
+
+  function renderPlaylists() {
+    $("plGrid").innerHTML = playlists.map(pl => {
+      const sec = Math.round(pl.ms / 1000);
+      const dur = sec >= 60 ? (sec / 60) + "m" : sec + "s";
+      return `
+        <div class="pl-card ${pl.id === activePlId ? "active" : ""}" data-pl="${pl.id}">
+          <button class="pl-edit" data-edit="${pl.id}" title="Edit playlist">✎</button>
+          <div class="pl-name">${pl.name}</div>
+          <div class="pl-meta">${pl.items.length} patterns • ${dur}</div>
+        </div>`;
+    }).join("");
+
+    $("plGrid").querySelectorAll(".pl-card").forEach(card => {
+      card.addEventListener("click", (e) => {
+        if (e.target.dataset.edit) return;
+        const pl = playlists.find(p => p.id === card.dataset.pl);
+        if (pl) activatePlaylist(pl);
+      });
+    });
+    $("plGrid").querySelectorAll(".pl-edit").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openModal(btn.dataset.edit);
+      });
+    });
+  }
+
+  function renderPatternList() {
+    const activePl = playlists.find(p => p.id === activePlId);
+    const plIds = livePlaylistItems.length ? livePlaylistItems : (activePl ? activePl.items : []);
+    const tabPl = $("tabPlaylist");
+    if (tabPl) tabPl.textContent = (activePl ? activePl.name : "In Playlist") + (plIds.length ? ` (${plIds.length})` : "");
+
+    let list;
+    if (currentFilter === "playlist") {
+      list = plIds.map((id, idx) => {
+        const p = patById[id] || { id, name: id, cat: "preset" };
+        return { ...p, plPos: idx };
+      });
+    } else {
+      list = patterns.filter(p => currentFilter === "all" || p.cat === currentFilter);
+    }
+
+    $("patCount").textContent = list.length + " patterns";
+    if (!list.length && currentFilter === "playlist") {
+      $("patList").innerHTML = `<div style="color:var(--muted);font-size:13px;padding:10px 4px">Tap a playlist above to view its patterns here.</div>`;
+      return;
+    }
+
+    $("patList").innerHTML = list.map((p, i) => `
+      <div class="pat-item ${p.id === activeId ? "active" : ""}" data-id="${p.id}" data-pos="${p.plPos !== undefined ? p.plPos : ""}">
+        <div class="pat-row-top">
+          <span>${p.plPos !== undefined ? `<span style="color:var(--muted);margin-right:8px;font-size:12px">${i + 1}.</span>` : ""}${p.name}</span>
+          <span class="pat-tags">
+            ${p.e ? `<span class="e-badge e${p.e}">E${p.e}</span>` : ""}
+            <span class="pat-tag">${p.cat}</span>
+          </span>
+        </div>
+        <canvas class="pat-thumb" width="240" height="18" data-thumb="${p.id}"></canvas>
+      </div>`).join("");
+
+    queueThumbs(list.map(p => p.id));
+
+    $("patList").querySelectorAll(".pat-item").forEach(el => {
+      el.addEventListener("click", () => {
+        const id = el.dataset.id;
+        const pos = el.dataset.pos;
+        if (pos !== "" && sequencerMode === 2) {
+          send({ playlist: { id: "_defaultplaylist_", position: parseInt(pos, 10) } });
+        }
+        send({ activeProgramId: id });
+        toast("Playing: " + (patById[id]?.name || "Pattern"));
+      });
+    });
+  }
+
+  // Playlist Editor Modal
+  function openModal(plId) {
+    editingPlId = plId || null;
+    const pl = plId ? playlists.find(p => p.id === plId) : { name: "", ms: 60000, items: [] };
+    $("modalTitle").textContent = plId ? "Edit Playlist" : "New Playlist";
+    $("plNameInput").value = pl.name;
+    $("plDurInput").value = String(pl.ms || 60000);
+    $("btnModalDelete").style.display = plId ? "inline-flex" : "none";
+
+    const selected = new Set(pl.items);
+    $("plCheckList").innerHTML = patterns.map(p => `
+      <label class="check-row">
+        <input type="checkbox" value="${p.id}" ${selected.has(p.id) ? "checked" : ""}>
+        <span>${p.name}</span>
+      </label>`).join("");
+
+    $("modalBg").classList.add("open");
+  }
+  function closeModal() { $("modalBg").classList.remove("open"); }
+
+  $("btnNewPl").addEventListener("click", () => openModal(null));
+  $("btnModalCancel").addEventListener("click", closeModal);
+  $("modalBg").addEventListener("click", (e) => { if (e.target === $("modalBg")) closeModal(); });
+
+  $("btnModalSave").addEventListener("click", () => {
+    const name = $("plNameInput").value.trim() || "Custom Playlist";
+    const ms = parseInt($("plDurInput").value, 10) || 60000;
+    const items = [...$("plCheckList").querySelectorAll("input:checked")].map(c => c.value);
+    if (!items.length) { toast("Pick at least 1 pattern"); return; }
+
+    if (editingPlId) {
+      const pl = playlists.find(p => p.id === editingPlId);
+      if (pl) { pl.name = name; pl.ms = ms; pl.items = items; }
+    } else {
+      playlists.push({ id: "pl_" + Date.now(), name, ms, items });
+    }
+    savePlaylists();
+    renderPlaylists();
+    closeModal();
+    toast("Saved playlist: " + name);
+  });
+
+  $("btnModalDelete").addEventListener("click", () => {
+    if (!editingPlId) return;
+    playlists = playlists.filter(p => p.id !== editingPlId);
+    savePlaylists();
+    renderPlaylists();
+    closeModal();
+    toast("Playlist deleted");
+  });
+
+  // UI Events
+  $("connPill").addEventListener("click", () => $("hostBar").classList.toggle("show"));
+  $("hostSave").addEventListener("click", () => {
+    host = $("hostInput").value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "") || "192.168.1.106";
+    localStorage.setItem(HOST_KEY, host);
+    $("hostBar").classList.remove("show");
+    connect();
+  });
+
+  $("btnNext").addEventListener("click", () => {
+    send({ nextProgram: true });
+    setTimeout(() => send({ getPlaylist: "_defaultplaylist_" }), 220);
+  });
+  $("btnPlayPause").addEventListener("click", () => {
+    if (sequencerMode !== 2) {
+      send({ sequencerMode: 2, runSequencer: true });
+      sequencerMode = 2; runSequencer = true;
+    } else {
+      if (runSequencer && plTotalMs > 0) {
+        plRemMs = Math.max(0, plRemMs - (Date.now() - plSyncAt));
+        plSyncAt = Date.now();
+      }
+      runSequencer = !runSequencer;
+      send({ runSequencer });
+    }
+    setTimeout(() => send({ getPlaylist: "_defaultplaylist_" }), 260);
+    updateTransportUI();
+  });
+  $("btnPower").addEventListener("click", () => {
+    if (brightness > 0.004) {
+      lastOnBrightness = brightness;
+      brightness = 0;
+    } else {
+      brightness = lastOnBrightness || 0.2;
+    }
+    updateBrightnessUI();
+    send({ brightness, save: true });
+  });
+
+  $("briSlider").addEventListener("input", () => {
+    brightness = parseFloat($("briSlider").value);
+    if (brightness > 0.01) lastOnBrightness = brightness;
+    updateBrightnessUI();
+    clearTimeout(briTimer);
+    briTimer = setTimeout(() => send({ brightness, save: false }), 45);
+  });
+  $("briSlider").addEventListener("change", () => {
+    send({ brightness, save: true });
+  });
+
+  $("patTabs").querySelectorAll(".tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      $("patTabs").querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      tab.classList.add("active");
+      currentFilter = tab.dataset.filter;
+      renderPatternList();
+    });
+  });
+
+  renderPlaylists();
+  renderPatternList();
+
+  // --- Auto-Vibe 4-Tier DJ engine ---
+  const TIER_NAMES = { 1: "Zen", 2: "Lounge", 3: "Upbeat", 4: "Peak" };
+
+  function updateAVUI() {
+    $("avToggle").checked = !!av.enabled;
+    $("avBody").classList.toggle("show", !!av.enabled);
+    $("avScope").value = av.scope || "party";
+    $("avDwell").value = String(av.dwell || 60);
+    $("avBiasSlider").value = av.bias ?? 0.5;
+    $("avBiasVal").textContent = Math.round((av.bias ?? 0.5) * 100) + "%";
+  }
+
+  function startAVPolling() {
+    clearInterval(avPollTimer);
+    if (!av.enabled) return;
+    // Pause Pixelblaze's own timer so Auto-Vibe DJ controls smooth tier transitions cleanly
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ runSequencer: false }));
+    avPollTimer = setInterval(() => {
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ getVars: true }));
+    }, 1000);
+  }
+
+  function pickPatternForTier(tier) {
+    // Only pick from patterns that report energyAverage (all our custom chill + sound patterns!)
+    // so Auto-Vibe never goes blind on a stock preset that doesn't export energyAverage
+    const pool = SEED_PATTERNS.filter(p => (p.cat === "chill" || p.cat === "sound") && p.e === tier);
+    const candidates = pool.length ? pool : SEED_PATTERNS.filter(p => p.cat === "chill" || p.cat === "sound");
+    let fresh = candidates.filter(p => p.id !== activeId && !avRecentIds.includes(p.id));
+    if (!fresh.length) {
+      avRecentIds = avRecentIds.slice(-2);
+      fresh = candidates.filter(p => p.id !== activeId);
+    }
+    if (!fresh.length) return candidates[0];
+    return fresh[Math.floor(Math.random() * fresh.length)];
+  }
+
+  function handleAutoVibeVars(vars) {
+    if (typeof vars.energyAverage !== "number") {
+      $("avMeterVal").textContent = "No audio var";
+      $("avStatus").textContent = "This preset doesn't export energyAverage — tap any Crystal pattern to let Auto-Vibe listen.";
+      return;
+    }
+
+    // Scale raw Sensor Board energyAverage with user sensitivity bias
+    const scale = 0.045 * Math.pow(0.18, av.bias); // higher bias = much more sensitive
+    const inst = Math.max(0, Math.min(1, Math.sqrt(Math.max(0, vars.energyAverage - 0.0002) / scale)));
+    const delta = Math.abs(inst - avInstPrev);
+    avInstPrev = inst;
+    avPunch = avPunch * 0.8 + Math.min(1, delta * 3.5) * 0.2;
+
+    // Combine sustained level (78%) + beat punchiness (22%), smoothed over ~18-20s!
+    const combined = Math.min(1, inst * 0.78 + avPunch * 0.22);
+    avVibeScore = avVibeScore * 0.90 + combined * 0.10;
+
+    // Map 0..1 Vibe Score -> Target Tier (1..4), respecting scope (Full 1-4 vs Party 2-4)
+    let targetTier = avVibeScore < 0.25 ? 1 : (avVibeScore < 0.50 ? 2 : (avVibeScore < 0.75 ? 3 : 4));
+    if (av.scope === "party" && targetTier < 2) targetTier = 2;
+
+    // Update live dual-bar meter & highlighted tier label
+    $("avMeterInst").style.width = Math.round(inst * 100) + "%";
+    $("avMeterFill").style.width = Math.round(avVibeScore * 100) + "%";
+    $("avMeterVal").textContent = `Tier ${targetTier} (${TIER_NAMES[targetTier]}) • ${Math.round(avVibeScore * 100)}%`;
+    $("avTierLabels").querySelectorAll("span").forEach(sp => {
+      sp.classList.toggle("on", parseInt(sp.dataset.t, 10) === targetTier);
+    });
+
+    const curPat = patById[activeId];
+    const curTier = (curPat && curPat.e) ? curPat.e : 2;
+    avElapsed++;
+
+    // Fast override ONLY if sustained energy jumps by 2+ tiers for 15 consecutive seconds
+    if (Math.abs(targetTier - curTier) >= 2) {
+      avJumpSecs++;
+    } else {
+      avJumpSecs = 0;
+    }
+
+    const dwell = av.dwell || 60;
+    const shouldSwitch = (avElapsed >= dwell) || (avJumpSecs >= 15 && avElapsed >= 15);
+
+    if (shouldSwitch) {
+      const next = pickPatternForTier(targetTier);
+      if (next) {
+        send({ activeProgramId: next.id });
+        avRecentIds.push(next.id);
+        if (avRecentIds.length > 8) avRecentIds.shift();
+        avElapsed = 0;
+        avJumpSecs = 0;
+        toast(`Auto-Vibe E${targetTier}: ${next.name}`);
+      }
+    } else if (avJumpSecs > 0) {
+      const remJump = Math.max(0, 15 - avJumpSecs);
+      $("avStatus").textContent = `Big vibe shift (E${curTier} → E${targetTier}) — switching in ${remJump}s`;
+    } else {
+      const rem = Math.max(0, dwell - avElapsed);
+      $("avStatus").textContent = `Playing E${curTier} • Next E${targetTier} (${TIER_NAMES[targetTier]}) pick in ${rem}s`;
+    }
+  }
+
+  $("avToggle").addEventListener("change", () => {
+    av.enabled = $("avToggle").checked;
+    avElapsed = 0; avJumpSecs = 0;
+    saveAV();
+    updateAVUI();
+    startAVPolling();
+    toast(av.enabled ? "Auto-Vibe DJ ON" : "Auto-Vibe DJ OFF");
+  });
+  $("avScope").addEventListener("change", () => { av.scope = $("avScope").value; saveAV(); });
+  $("avDwell").addEventListener("change", () => { av.dwell = parseInt($("avDwell").value, 10) || 60; saveAV(); });
+  $("avBiasSlider").addEventListener("input", () => {
+    av.bias = parseFloat($("avBiasSlider").value);
+    $("avBiasVal").textContent = Math.round(av.bias * 100) + "%";
+    saveAV();
+  });
+
+  updateAVUI();
+  startAVPolling();
+  connect();
+})();
+</script>
+</body>
+</html>

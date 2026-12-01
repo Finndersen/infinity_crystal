@@ -56,6 +56,19 @@ All from `assembly_design.json`:
 
 Interior cavity: ~230 × 30 mm — meets the LED controller target (≥ 60 × 30 mm).
 
+## 4b. LED & controller hardware
+
+- **Controller:** ElectroMage **Pixelblaze V3** + **Sensor Expansion Board** (microphone / 32-band FFT audio reactivity, `energyAverage`, `frequencyData[32]`, `maxFrequency`, `maxFrequencyMagnitude`).
+- **LED strip:** High-density **2.7 mm wide, 160 LED/m addressable COB strip**.
+- **Topology & wiring:** **6 strips wired in parallel** (shared data line, all starting from `index = 0` at the base and running upward):
+  - **3 short strips (60 cm each)** — run up the 3 shorter vertical seams of the lower half of the crystal (base → lower girdle vertices).
+  - **3 long strips (106 cm each)** — run up the 3 taller vertical seams and continue up the 3 upper diamond ridges to meet at the apex tip.
+- **Pixelblaze mapping mode:** **Default 1D mode** (correct for parallel wiring, where all 6 strips share one logical address space). `pixelCount` should be set to match a **106 cm** long strip (~170 LEDs if 1:1 addressable, or matching the strip's IC/segment count).
+  - Normalized position `pct = index / pixelCount`:
+    - `0.00 → ~0.566` (`60 / 106`) illuminates **all 6 lower edges** simultaneously (full 6-fold hexagonal mirror symmetry).
+    - `~0.566 → 1.00` illuminates **the 3 upper diamond crown ridges** converging to a single jewel point at the apex (`1.0`).
+- **Custom patterns:** Stored in `patterns/` (chill ambient + sound-reactive party packs tuned for this exact 6-parallel / 0.566 crown split topology).
+
 ## 5. Aesthetic
 
 Faceted, geometric, crystalline. Sharp edges, no fillets. Translucent teal/cyan
@@ -153,6 +166,10 @@ Crystal `transform` raises it by `ctx.base.seatZ` so it appears seated in the ba
 - Engrave panel labels + edge match-marks on the DXF cut files; account for acrylic joint type (currently butt-joint face outlines, no kerf or thickness offset).
 
 ## 8. Decision log (newest first)
+
+- 2026-11-30 — **Documented final LED strip & Pixelblaze hardware + created custom pattern collection (`patterns/`).**
+  - Final lighting uses a **Pixelblaze V3 + Sensor Expansion Board** driving **6 strips in parallel** of **2.7 mm 160 LED/m COB strip**: 3 × 60 cm strips up the lower short seams and 3 × 106 cm strips running all the way up the long seams to the apex tip.
+  - Kept Pixelblaze in **1D mode** (all 6 parallel strips share one data line, giving natural 6-way vertical symmetry below `pct ≈ 0.566` and 3-way diamond crown convergence above `0.566`). Created chill ambient and sound-reactive party patterns in `patterns/` tailored specifically to this geometry.
 
 - 2026-07-29 — **Fixed the socket clearance and reworked the ribs.**
   - *Clearance.* The collar showed a visible gap (~2 mm) despite `clear=0.2`.
