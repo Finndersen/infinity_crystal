@@ -12,11 +12,13 @@ export var energyAverage = 0 // exposed for Auto-Vibe live room sound monitoring
 var speed = 1.6
 var podLength = 0.055 // fraction of strip length (~9 LEDs at 170 px)
 var paletteOffset = 0.0 // shifts starting palette; auto-drifts smoothly over time
-var paletteDrift = 0.0
+var autoPalette = 1
+var paletteDrift = random(1) // fresh random starting palette on every launch
 
 export function sliderSpeed(v) { speed = 0.6 + v * 3.4 }
 export function sliderPodLength(v) { podLength = 0.03 + v * 0.075 }
 export function sliderPalette(v) { paletteOffset = v }
+export function toggleAutoPalette(v) { autoPalette = v }
 
 var NUM_PODS = 9
 var pPos = array(NUM_PODS)
@@ -46,7 +48,7 @@ function paletteHue(t) {
   // 0.33 -> Deep-Sea Aqua (0.46) & Electric Cyan (0.56)
   // 0.66 -> Cosmic Indigo (0.74) & Orchid Rose (0.91)
   // 1.00 -> loops seamlessly back to Abyss Cobalt & Violet
-  var p = mod(paletteOffset + paletteDrift, 1)
+  var p = autoPalette ? mod(paletteOffset + paletteDrift, 1) : paletteOffset
   var hA, hB
   if (p < 0.3333) {
     var k1 = p * 3
@@ -68,7 +70,7 @@ export function beforeRender(delta) {
   var dt = min(delta / 1000, 0.1)
 
   // Subtle continuous palette evolution (~75 seconds per full 3-palette cycle)
-  paletteDrift = mod(paletteDrift + dt * 0.013, 1)
+  if (autoPalette) paletteDrift = mod(paletteDrift + dt * 0.013, 1)
 
   for (var p = 0; p < pixelCount; p++) {
     pixV[p] = 0

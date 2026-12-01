@@ -13,10 +13,13 @@ export var energyAverage = 0 // exposed for Auto-Vibe live room sound monitoring
 var speed = 0.4
 var ribbonWidth = 0.45
 var hueShift = 0.0 // 0 = Classic Synthwave Magenta + Cyan
+var autoPalette = 1
+var paletteDrift = random(1)
 
 export function sliderSpeed(v) { speed = 0.08 + v * 0.92 }
 export function sliderWidth(v) { ribbonWidth = 0.15 + v * 0.75 }
 export function sliderHueShift(v) { hueShift = v }
+export function toggleAutoPalette(v) { autoPalette = v }
 
 var phUp = 0
 var phDown = 0
@@ -27,6 +30,7 @@ export function beforeRender(delta) {
   phUp = mod(phUp + dt * (0.14 * speed), 1)
   phDown = mod(phDown - dt * (0.095 * speed), 1)
   phShimmer = mod(phShimmer + dt * (0.04 * speed), 1)
+  if (autoPalette) paletteDrift = mod(paletteDrift + dt * 0.011, 1)
 }
 
 export function render(index) {
@@ -56,8 +60,9 @@ export function render(index) {
   }
 
   // Palette hues: Hot Magenta (0.89) & Electric Cyan (0.53), rotatable via sliderHueShift
-  var hueA = mod(0.89 + hueShift, 1)
-  var hueB = mod(0.53 + hueShift, 1)
+  var shift = autoPalette ? mod(hueShift + paletteDrift, 1) : hueShift
+  var hueA = mod(0.89 + shift, 1)
+  var hueB = mod(0.53 + shift, 1)
 
   // Blend smoothly through electric violet (0.72) where they meet
   var ratioB = cyn / (mag + cyn + 0.001)

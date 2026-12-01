@@ -16,10 +16,13 @@ var CROWN = 60 / 106
 var flameHeight = 0.6
 var flicker = 0.45
 var fireTint = 0.0 // 0 = Classic Cozy Hearth (gold/amber/red), 0.5 = Sunset Opal Fire, 1 = Mystic Blue Flame
+var autoPalette = 0 // off by default so Hearthfire starts as warm wood fire; toggle ON to drift palettes
+var paletteDrift = random(1)
 
 export function sliderHeight(v) { flameHeight = 0.25 + v * 0.75 }
 export function sliderFlicker(v) { flicker = v }
 export function sliderFireTint(v) { fireTint = v }
+export function toggleAutoPalette(v) { autoPalette = v }
 
 var flowT = 0
 var draftT = 0
@@ -46,16 +49,17 @@ for (var i = 0; i < NUM_EMBERS; i++) {
 }
 
 function fireHue(heat) {
+  var ft = autoPalette ? wave(paletteDrift + fireTint * 0.5) : fireTint
   // heat: 0 (cool outer tip) -> 1 (white-hot coal core)
-  if (fireTint < 0.5) {
-    var k = fireTint * 2
+  if (ft < 0.5) {
+    var k = ft * 2
     // Classic Cozy Hearth: Deep Crimson (0.0) -> Warm Amber (0.055) -> Golden Yellow (0.115)
     var classicH = mix(0.0, 0.115, pow(heat, 1.35))
     // Sunset Hearth: Deep Rose/Magenta (0.91) -> Coral (0.02) -> Gold (0.12)
     var sunsetH = mod(mix(0.90, 1.12, pow(heat, 1.1)), 1)
     return mod(mix(classicH, sunsetH, k), 1)
   } else {
-    var k2 = (fireTint - 0.5) * 2
+    var k2 = (ft - 0.5) * 2
     var sunsetH2 = mod(mix(0.90, 1.12, pow(heat, 1.1)), 1)
     // Mystic Arcane Flame: Deep Violet (0.74) -> Cobalt (0.63) -> Electric Cyan (0.52)
     var blueH = mix(0.74, 0.52, pow(heat, 1.2))
@@ -65,6 +69,7 @@ function fireHue(heat) {
 
 export function beforeRender(delta) {
   var dt = min(delta / 1000, 0.1)
+  if (autoPalette) paletteDrift = mod(paletteDrift + dt * 0.011, 1)
 
   // Smooth upward flame motion & slow natural draft breathing
   var spd = 0.55 + flicker * 1.45

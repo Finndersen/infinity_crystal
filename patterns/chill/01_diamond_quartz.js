@@ -14,10 +14,13 @@ var CROWN = 60 / 106 // ~0.566: where the 3 short ribs end and diamond crown beg
 var speed = 0.45
 var density = 0.65
 var tint = 0.35 // 0 = pure ice white, 0.35 = soft quartz lilac, 0.8 = warm champagne
+var autoPalette = 1
+var paletteDrift = random(1) // fresh random starting tint on every launch
 
 export function sliderSpeed(v) { speed = 0.1 + v * 0.9 }
 export function sliderDensity(v) { density = 0.2 + v * 0.8 }
 export function sliderTint(v) { tint = v }
+export function toggleAutoPalette(v) { autoPalette = v }
 
 var NUM_SPARKS = 36
 var sPos = array(NUM_SPARKS)
@@ -44,13 +47,18 @@ for (var i = 0; i < NUM_SPARKS; i++) {
   resetSpark(i, 1)
 }
 
+function activeTint() {
+  return autoPalette ? wave(paletteDrift + tint * 0.5) : tint
+}
+
 function getBaseHue(r) {
+  var t = activeTint()
   // Smoothly blends between ice-blue (0.58), quartz lilac (0.76), and champagne gold (0.11)
-  if (tint < 0.5) {
-    var k = tint * 2
+  if (t < 0.5) {
+    var k = t * 2
     return mix(0.58, 0.76, k) + (r - 0.5) * 0.06
   } else {
-    var k2 = (tint - 0.5) * 2
+    var k2 = (t - 0.5) * 2
     // Interpolate lilac (0.76 -> 1.11 wrapped) to warm champagne gold
     return mod(mix(0.76, 1.11, k2) + (r - 0.5) * 0.05, 1)
   }
@@ -59,6 +67,7 @@ function getBaseHue(r) {
 export function beforeRender(delta) {
   var dt = min(delta / 1000, 0.1)
   veilPhase = mod(veilPhase + dt * (0.045 * speed), 1)
+  if (autoPalette) paletteDrift = mod(paletteDrift + dt * 0.012, 1)
 
   // Soft trail decay so fast sparkles leave a subtle frosted glint
   var decay = pow(0.06, dt * 3.5)

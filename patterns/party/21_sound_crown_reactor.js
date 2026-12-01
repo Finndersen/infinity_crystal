@@ -21,10 +21,13 @@ export var light = -1
 var sensitivity = 0.6
 var crownBoost = 0.75 // how dramatically brighter/whiter the diamond crown pops vs. lower body
 var palette = 0.0     // 0 = Magenta Body / Cyan-White Crown, 0.5 = Cobalt Body / Gold Crown, 1 = Crimson Body / Ice Crown
+var autoPalette = 1
+var paletteDrift = random(1)
 
 export function sliderSensitivity(v) { sensitivity = v }
 export function sliderCrownBoost(v) { crownBoost = v }
 export function sliderPalette(v) { palette = v }
+export function toggleAutoPalette(v) { autoPalette = v }
 
 // Scale-free self-normalizing per-band trackers (volume-independent!)
 var bassAvg = 0.0005
@@ -57,24 +60,31 @@ function launchBassCharge() {
   }
 }
 
+function activePal() {
+  return autoPalette ? wave(paletteDrift + palette * 0.5) : palette
+}
+
 function getBodyHue() {
-  if (palette < 0.5) {
-    return mix(0.88, 0.65, palette * 2)      // Hot Magenta -> Deep Cobalt
+  var pal = activePal()
+  if (pal < 0.5) {
+    return mix(0.88, 0.65, pal * 2)      // Hot Magenta -> Deep Cobalt
   } else {
-    return mod(mix(0.65, 1.00, (palette - 0.5) * 2), 1) // Deep Cobalt -> Deep Crimson
+    return mod(mix(0.65, 1.00, (pal - 0.5) * 2), 1) // Deep Cobalt -> Deep Crimson
   }
 }
 
 function getCrownHue() {
-  if (palette < 0.5) {
-    return mix(0.51, 0.11, palette * 2)      // Electric Cyan -> Molten Gold
+  var pal = activePal()
+  if (pal < 0.5) {
+    return mix(0.51, 0.11, pal * 2)      // Electric Cyan -> Molten Gold
   } else {
-    return mix(0.11, 0.56, (palette - 0.5) * 2) // Molten Gold -> Diamond Ice-Cyan
+    return mix(0.11, 0.56, (pal - 0.5) * 2) // Molten Gold -> Diamond Ice-Cyan
   }
 }
 
 export function beforeRender(delta) {
   var dt = min(delta / 1000, 0.1)
+  if (autoPalette) paletteDrift = mod(paletteDrift + dt * 0.014, 1)
   bassCD = max(0, bassCD - dt)
   crownCD = max(0, crownCD - dt)
 

@@ -14,10 +14,13 @@ var CROWN = 60 / 106
 var speed = 1.25
 var contrast = 0.65  // 0 = lush moving wash, 1 = deep sculptural molten ribbons
 var palette = 0.0    // 0 = Molten Sunset, 0.5 = Tropical Aurora, 1 = Amethyst Rose
+var autoPalette = 1
+var paletteDrift = random(1) // fresh random starting palette on every launch
 
 export function sliderSpeed(v) { speed = 0.35 + v * 3.25 }
 export function sliderContrast(v) { contrast = 0.25 + v * 0.75 }
 export function sliderPalette(v) { palette = v }
+export function toggleAutoPalette(v) { autoPalette = v }
 
 var flowT = 0
 var driftT = 0
@@ -29,13 +32,15 @@ export function beforeRender(delta) {
   flowT = mod(flowT + dt * (0.75 * speed), 256)
   driftT = mod(driftT + dt * (0.28 * speed), 256)
   waveT = mod(waveT + dt * (0.16 * speed), 1)
+  if (autoPalette) paletteDrift = mod(paletteDrift + dt * 0.012, 1)
 }
 
 function getOpalHue(pct, swirl) {
   // Base-to-apex curated gradient (no harsh muddy greens unless Aurora is selected)
+  var pal = autoPalette ? wave(paletteDrift + palette * 0.5) : palette
   var p = clamp(pct + swirl * 0.18, 0, 1)
-  if (palette < 0.5) {
-    var k = palette * 2
+  if (pal < 0.5) {
+    var k = pal * 2
     // Sunset Opal: Golden Amber (0.11) -> Coral Red (0.01) -> Hot Magenta (0.88)
     var sunsetH = (p < 0.55)
       ? mix(0.115, 0.015, p / 0.55)
@@ -46,7 +51,7 @@ function getOpalHue(pct, swirl) {
       : mix(0.40, 0.77, (p - 0.55) / 0.45)
     return mod(mix(sunsetH, auroraH, k), 1)
   } else {
-    var k2 = (palette - 0.5) * 2
+    var k2 = (pal - 0.5) * 2
     var auroraH2 = (p < 0.55)
       ? mix(0.49, 0.40, p / 0.55)
       : mix(0.40, 0.77, (p - 0.55) / 0.45)

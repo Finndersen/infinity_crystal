@@ -299,7 +299,7 @@
       <label class="switch"><input type="checkbox" id="avToggle"><span></span></label>
     </div>
     <div class="av-body" id="avBody">
-      <div class="slider-head"><span>Vibe Energy (20s avg)</span><span id="avMeterVal">—</span></div>
+      <div class="slider-head"><span>Vibe Energy (fast rise / smooth fall)</span><span id="avMeterVal">—</span></div>
       <div class="meter-wrap">
         <div class="meter-inst" id="avMeterInst"></div>
         <div class="meter-fill" id="avMeterFill"></div>
@@ -323,19 +323,31 @@
           </select>
         </div>
         <div>
-          <label>Min Hold Per Pattern</label>
-          <select id="avDwell">
+          <label>Vibe Change Cooldown</label>
+          <select id="avCooldown">
+            <option value="10">10 seconds</option>
+            <option value="15">15 seconds</option>
+            <option value="20">20 seconds</option>
             <option value="30">30 seconds</option>
+            <option value="45">45 seconds</option>
+          </select>
+        </div>
+      </div>
+      <div class="av-selects">
+        <div>
+          <label>Normal Pattern Duration</label>
+          <select id="avDuration">
             <option value="45">45 seconds</option>
             <option value="60">1 minute</option>
             <option value="90">90 seconds</option>
             <option value="120">2 minutes</option>
+            <option value="180">3 minutes</option>
           </select>
         </div>
-      </div>
-      <div class="slider-row">
-        <div class="slider-head"><span>Mic Sensitivity Bias</span><span id="avBiasVal">50%</span></div>
-        <input type="range" id="avBiasSlider" min="0.1" max="1.0" step="0.02" value="0.5">
+        <div>
+          <label>Mic Sensitivity Bias (<span id="avBiasVal">50%</span>)</label>
+          <input type="range" id="avBiasSlider" min="0.1" max="1.0" step="0.02" value="0.5" style="margin-top:9px">
+        </div>
       </div>
     </div>
   </div>
@@ -488,17 +500,17 @@
   let editingPlId = null;
 
   // Auto-Vibe 4-Tier DJ state (persisted in localStorage)
-  const AV_KEY = "crystal_remote_autovibe_v2";
+  const AV_KEY = "crystal_remote_autovibe_v3";
   let av = (() => {
     try { const s = JSON.parse(localStorage.getItem(AV_KEY)); if (s) return s; } catch {}
-    return { enabled: false, scope: "party", dwell: 60, bias: 0.5 };
+    return { enabled: false, scope: "party", cooldown: 15, duration: 90, bias: 0.5 };
   })();
   let avPollTimer = null;
-  let avVibeScore = 0;      // slow ~20s rolling vibe (0..1)
+  let avVibeScore = 0;      // asymmetric fast-attack (~3s) / smooth-release (~12s) vibe score
   let avInstPrev = 0;       // previous sample for punch/variance detection
   let avPunch = 0;          // smoothed beat/dynamic punchiness
   let avElapsed = 0;        // seconds on current pattern
-  let avJumpSecs = 0;       // sustained seconds of >=2 tier jump (fast override)
+  let avTargetTier = 2;
   let avRecentIds = [];     // avoid repeating recently played patterns
   function saveAV() { try { localStorage.setItem(AV_KEY, JSON.stringify(av)); } catch {} }
 
@@ -784,11 +796,16 @@
   function updateProgressUI() {
     const wrap = $("progWrap");
     if (av.enabled) {
-      const dwell = av.dwell || 60;
-      const pct = Math.max(0, Math.min(100, (avElapsed / dwell) * 100));
+      const curPat = patById[activeId];
+      const curTier = (curPat && curPat.e) ? curPat.e : 2;
+      const tierChanged = (avTargetTier !== curTier);
+      const limit = tierChanged ? (av.cooldown || 15) : (av.duration || 90);
+      const pct = Math.max(0, Math.min(100, (avElapsed / limit) * 100));
       wrap.classList.add("show");
-      $("progLabel").textContent = "Auto-Vibe DJ";
-      $("progTime").textContent = `Next in ${fmtSec(dwell - avElapsed)}`;
+      $("progLabel").textContent = tierChanged
+        ? `Vibe shift (E${curTier} → E${avTargetTier}) cooldown`
+        : `Auto-Vibe E${curTier} • Normal duration`;
+      $("progTime").textContent = `Next in ${fmtSec(limit - avElapsed)}`;
       $("progFill").style.width = pct.toFixed(1) + "%";
       return;
     }
@@ -808,9 +825,11 @@
 
   function renderLiveControls(controls) {
     const box = $("liveControls");
-    const keys = Object.keys(controls).filter(k => k.startsWith("slider"));
-    if (!keys.length) { box.innerHTML = ""; return; }
-    box.innerHTML = keys.map(k => {
+    const sliderKeys = Object.keys(controls).filter(k => k.startsWith("slider"));
+    const toggleKeys = Object.keys(controls).filter(k => k.startsWith("toggle"));
+    if (!sliderKeys.length && !toggleKeys.length) { box.innerHTML = ""; return; }
+
+    let html = sliderKeys.map(k => {
       const label = k.replace(/^slider/, "").replace(/([A-Z])/g, " $1").trim();
       const raw = controls[k];
       const val = (typeof raw === "number" && Number.isFinite(raw) && raw >= 0 && raw <= 1) ? raw : 0.5;
@@ -820,6 +839,19 @@
           <input type="range" min="0" max="1" step="0.01" value="${val}" data-ctrl="${k}">
         </div>`;
     }).join("");
+
+    html += toggleKeys.map(k => {
+      const label = k.replace(/^toggle/, "").replace(/([A-Z])/g, " $1").trim();
+      const raw = controls[k];
+      const checked = (typeof raw === "number" && Number.isFinite(raw)) ? raw >= 0.5 : true;
+      return `
+        <div class="slider-row" style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
+          <span style="font-size:12px;color:var(--muted)">${label}</span>
+          <label class="switch"><input type="checkbox" data-toggle="${k}" ${checked ? "checked" : ""}><span></span></label>
+        </div>`;
+    }).join("");
+
+    box.innerHTML = html;
     box.querySelectorAll("input[data-ctrl]").forEach(inp => {
       let t = null;
       inp.addEventListener("input", () => {
@@ -834,6 +866,12 @@
         const k = inp.dataset.ctrl;
         const v = parseFloat(inp.value);
         send({ setControls: { [k]: v }, save: true });
+      });
+    });
+    box.querySelectorAll("input[data-toggle]").forEach(inp => {
+      inp.addEventListener("change", () => {
+        const k = inp.dataset.toggle;
+        send({ setControls: { [k]: inp.checked ? 1 : 0 }, save: true });
       });
     });
   }
@@ -1052,7 +1090,8 @@
     $("avToggle").checked = !!av.enabled;
     $("avBody").classList.toggle("show", !!av.enabled);
     $("avScope").value = av.scope || "party";
-    $("avDwell").value = String(av.dwell || 60);
+    $("avCooldown").value = String(av.cooldown || 15);
+    $("avDuration").value = String(av.duration || 90);
     $("avBiasSlider").value = av.bias ?? 0.5;
     $("avBiasVal").textContent = Math.round((av.bias ?? 0.5) * 100) + "%";
   }
@@ -1069,7 +1108,6 @@
 
   function pickPatternForTier(tier) {
     // Only pick from patterns that report energyAverage (all our custom chill + sound patterns!)
-    // so Auto-Vibe never goes blind on a stock preset that doesn't export energyAverage
     const pool = SEED_PATTERNS.filter(p => (p.cat === "chill" || p.cat === "sound") && p.e === tier);
     const candidates = pool.length ? pool : SEED_PATTERNS.filter(p => p.cat === "chill" || p.cat === "sound");
     let fresh = candidates.filter(p => p.id !== activeId && !avRecentIds.includes(p.id));
@@ -1089,19 +1127,22 @@
     }
 
     // Scale raw Sensor Board energyAverage with user sensitivity bias
-    const scale = 0.045 * Math.pow(0.18, av.bias); // higher bias = much more sensitive
+    const scale = 0.045 * Math.pow(0.18, av.bias);
     const inst = Math.max(0, Math.min(1, Math.sqrt(Math.max(0, vars.energyAverage - 0.0002) / scale)));
     const delta = Math.abs(inst - avInstPrev);
     avInstPrev = inst;
-    avPunch = avPunch * 0.8 + Math.min(1, delta * 3.5) * 0.2;
+    avPunch = avPunch * 0.72 + Math.min(1, delta * 3.5) * 0.28;
 
-    // Combine sustained level (78%) + beat punchiness (22%), smoothed over ~18-20s!
-    const combined = Math.min(1, inst * 0.78 + avPunch * 0.22);
-    avVibeScore = avVibeScore * 0.90 + combined * 0.10;
+    // Asymmetric Attack / Release envelope:
+    // Fast rise (~3s) when energy climbs; smooth fall (~12s) so brief breakdowns don't drop out
+    const combined = Math.min(1, inst * 0.76 + avPunch * 0.24);
+    const alpha = (combined > avVibeScore) ? 0.38 : 0.12;
+    avVibeScore = avVibeScore * (1 - alpha) + combined * alpha;
 
     // Map 0..1 Vibe Score -> Target Tier (1..4), respecting scope (Full 1-4 vs Party 2-4)
     let targetTier = avVibeScore < 0.25 ? 1 : (avVibeScore < 0.50 ? 2 : (avVibeScore < 0.75 ? 3 : 4));
     if (av.scope === "party" && targetTier < 2) targetTier = 2;
+    avTargetTier = targetTier;
 
     // Update live dual-bar meter & highlighted tier label
     $("avMeterInst").style.width = Math.round(inst * 100) + "%";
@@ -1115,15 +1156,13 @@
     const curTier = (curPat && curPat.e) ? curPat.e : 2;
     avElapsed++;
 
-    // Fast override ONLY if sustained energy jumps by 2+ tiers for 15 consecutive seconds
-    if (Math.abs(targetTier - curTier) >= 2) {
-      avJumpSecs++;
-    } else {
-      avJumpSecs = 0;
-    }
+    const cooldown = av.cooldown || 15;
+    const duration = av.duration || 90;
+    const tierChanged = (targetTier !== curTier);
 
-    const dwell = av.dwell || 60;
-    const shouldSwitch = (avElapsed >= dwell) || (avJumpSecs >= 15 && avElapsed >= 15);
+    // If pattern matches current energy tier -> let it play for its full normal duration!
+    // If energy tier shifted -> switch as soon as the short cooldown has elapsed!
+    const shouldSwitch = tierChanged ? (avElapsed >= cooldown) : (avElapsed >= duration);
 
     if (shouldSwitch) {
       const next = pickPatternForTier(targetTier);
@@ -1132,28 +1171,28 @@
         avRecentIds.push(next.id);
         if (avRecentIds.length > 8) avRecentIds.shift();
         avElapsed = 0;
-        avJumpSecs = 0;
         toast(`Auto-Vibe E${targetTier}: ${next.name}`);
       }
-    } else if (avJumpSecs > 0) {
-      const remJump = Math.max(0, 15 - avJumpSecs);
-      $("avStatus").textContent = `Big vibe shift (E${curTier} → E${targetTier}) — switching in ${remJump}s`;
+    } else if (tierChanged) {
+      const remCD = Math.max(0, cooldown - avElapsed);
+      $("avStatus").textContent = `Vibe shifted (E${curTier} → E${targetTier}) — switching in ${remCD}s`;
     } else {
-      const rem = Math.max(0, dwell - avElapsed);
-      $("avStatus").textContent = `Playing E${curTier} • Next E${targetTier} (${TIER_NAMES[targetTier]}) pick in ${rem}s`;
+      const rem = Math.max(0, duration - avElapsed);
+      $("avStatus").textContent = `Matched E${curTier} (${TIER_NAMES[curTier]}) • Next rotation in ${rem}s`;
     }
   }
 
   $("avToggle").addEventListener("change", () => {
     av.enabled = $("avToggle").checked;
-    avElapsed = 0; avJumpSecs = 0;
+    avElapsed = 0;
     saveAV();
     updateAVUI();
     startAVPolling();
     toast(av.enabled ? "Auto-Vibe DJ ON" : "Auto-Vibe DJ OFF");
   });
   $("avScope").addEventListener("change", () => { av.scope = $("avScope").value; saveAV(); });
-  $("avDwell").addEventListener("change", () => { av.dwell = parseInt($("avDwell").value, 10) || 60; saveAV(); });
+  $("avCooldown").addEventListener("change", () => { av.cooldown = parseInt($("avCooldown").value, 10) || 15; saveAV(); });
+  $("avDuration").addEventListener("change", () => { av.duration = parseInt($("avDuration").value, 10) || 90; saveAV(); });
   $("avBiasSlider").addEventListener("input", () => {
     av.bias = parseFloat($("avBiasSlider").value);
     $("avBiasVal").textContent = Math.round(av.bias * 100) + "%";

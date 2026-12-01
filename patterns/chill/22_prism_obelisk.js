@@ -17,10 +17,13 @@ var CROWN = 60 / 106
 var speed = 0.55
 var crownGlow = 0.75
 var palette = 0.0 // 0 = Deep Indigo / Champagne Gold Crown, 0.5 = Deep Jade / Rose Crown, 1 = Velvet Violet / Ice-Cyan Crown
+var autoPalette = 1
+var paletteDrift = random(1)
 
 export function sliderSpeed(v) { speed = 0.15 + v * 1.25 }
 export function sliderCrownGlow(v) { crownGlow = v }
 export function sliderPalette(v) { palette = v }
+export function toggleAutoPalette(v) { autoPalette = v }
 
 var flowT = 0
 var crownT = 0
@@ -39,18 +42,25 @@ for (var i = 0; i < NUM_GLINTS; i++) {
   gRate[i] = 0.22 + random(0.45)
 }
 
+function activePal() {
+  return autoPalette ? wave(paletteDrift + palette * 0.5) : palette
+}
+
 function pillarHue() {
-  if (palette < 0.5) return mix(0.68, 0.46, palette * 2)      // Deep Indigo -> Deep Jade
-  return mix(0.46, 0.77, (palette - 0.5) * 2)                 // Deep Jade -> Velvet Violet
+  var pal = activePal()
+  if (pal < 0.5) return mix(0.68, 0.46, pal * 2)      // Deep Indigo -> Deep Jade
+  return mix(0.46, 0.77, (pal - 0.5) * 2)             // Deep Jade -> Velvet Violet
 }
 
 function crownHue() {
-  if (palette < 0.5) return mod(mix(0.11, 0.90, palette * 2), 1) // Champagne Gold -> Soft Rose/Magenta
-  return mod(mix(0.90, 0.53, (palette - 0.5) * 2), 1)            // Soft Rose -> Diamond Cyan
+  var pal = activePal()
+  if (pal < 0.5) return mod(mix(0.11, 0.90, pal * 2), 1) // Champagne Gold -> Soft Rose/Magenta
+  return mod(mix(0.90, 0.53, (pal - 0.5) * 2), 1)        // Soft Rose -> Diamond Cyan
 }
 
 export function beforeRender(delta) {
   var dt = min(delta / 1000, 0.1)
+  if (autoPalette) paletteDrift = mod(paletteDrift + dt * 0.012, 1)
   flowT = mod(flowT + dt * 0.24 * speed, 1)
   crownT = mod(crownT + dt * 0.16 * speed, 1)
   breathT = mod(breathT + dt * 0.12 * speed, 1)
