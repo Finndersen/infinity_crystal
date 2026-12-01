@@ -21,10 +21,13 @@ export var light = -1
 var sensitivity = 0.55
 var segDensity = 0.5
 var hueShift = 0.0 // 0 = Classic Dichroic Magenta + Cyan
+var autoPalette = 1
+var paletteDrift = random(1)
 
 export function sliderSensitivity(v) { sensitivity = 0.1 + v * 0.9 }
 export function sliderSegmentDensity(v) { segDensity = 0.15 + v * 0.85 }
 export function sliderHueShift(v) { hueShift = v }
+export function toggleAutoPalette(v) { autoPalette = v }
 
 // Noise-gated PI AGC + relative-peak beat detector (tuned for enclosed-base mic)
 var agcI = 45
@@ -96,6 +99,7 @@ export function beforeRender(delta) {
   var vel = 0.18 + bassSmooth * 1.15 + beatFlash * 0.75
   scrollPhase = mod(scrollPhase + dt * vel, 1)
   altPhase = mod(altPhase - dt * (0.1 + trebleSmooth * 0.65), 1)
+  if (autoPalette) paletteDrift = mod(paletteDrift + dt * 0.015, 1)
 }
 
 export function render(index) {
@@ -119,8 +123,9 @@ export function render(index) {
     return
   }
 
-  var hueMag = mod(0.89 + hueShift, 1)
-  var hueCyn = mod(0.53 + hueShift, 1)
+  var shift = autoPalette ? mod(hueShift + paletteDrift, 1) : hueShift
+  var hueMag = mod(0.89 + shift, 1)
+  var hueCyn = mod(0.53 + shift, 1)
   var ratioC = cynV / (magV + cynV + 0.001)
   var hue = mod(mix(hueMag, hueCyn, ratioC), 1)
 

@@ -20,10 +20,13 @@ export var light = -1
 var sensitivity = 0.55
 var trail = 0.55
 var hueShift = 0.0
+var autoPalette = 1
+var paletteDrift = random(1)
 
 export function sliderSensitivity(v) { sensitivity = 0.1 + v * 0.9 }
 export function sliderTrail(v) { trail = v }
 export function sliderHueShift(v) { hueShift = v }
+export function toggleAutoPalette(v) { autoPalette = v }
 
 // Noise-gated PI AGC + unclamped relative-peak triggers
 var agcI = 45
@@ -61,6 +64,7 @@ function launchVolley(count, power, baseHue) {
 export function beforeRender(delta) {
   var dt = min(delta / 1000, 0.1)
   fireCD = max(0, fireCD - dt)
+  if (autoPalette) paletteDrift = mod(paletteDrift + dt * 0.015, 1)
 
   // Smooth cooling trail decay
   var decayRate = mix(10.0, 2.0, trail)
@@ -100,16 +104,17 @@ export function beforeRender(delta) {
   var bassVal = cleanBass * scale * 1.45
   avgEng = mix(avgEng, clamp(engVal, 0, 1.5), clamp(dt * 2.5, 0.01, 0.3))
 
+  var shift = autoPalette ? mod(hueShift + paletteDrift, 1) : hueShift
   // Kick drum -> big volley of hot magenta/gold sparks rocketing to the crown
   if (bassVal > bassAvg * 1.22 + 0.04 && bassVal > 0.06 && fireCD <= 0) {
     var pwr = clamp(0.45 + (bassVal - bassAvg) * 0.8, 0.45, 1.0)
-    var kickHue = mod(0.89 + hueShift + random(0.14), 1)
+    var kickHue = mod(0.89 + shift + random(0.14), 1)
     launchVolley(3, pwr, kickHue)
     fireCD = 0.09
   } else if (engVal > engAvg * 1.22 + 0.035 && engVal > 0.05 && fireCD <= 0) {
     // Mid/high transient -> crisp cyan/violet spark shower
     var pitchNorm = clamp(log2(max(domFreq, 40) / 40) / 8, 0, 1)
-    var midHue = mod(mix(0.50, 0.78, pitchNorm) + hueShift, 1)
+    var midHue = mod(mix(0.50, 0.78, pitchNorm) + shift, 1)
     launchVolley(2, clamp(engVal * 0.85, 0.3, 0.85), midHue)
     fireCD = 0.075
   }

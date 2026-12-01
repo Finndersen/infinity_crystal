@@ -13,10 +13,13 @@ export var energyAverage = 0 // exposed for Auto-Vibe live room sound monitoring
 var speed = 0.55
 var trail = 0.55
 var palette = 0.0 // 0 = Molten Opal (white->gold->magenta), 0.5 = Dichroic (white->cyan->violet), 1 = Diamond Ice
+var autoPalette = 1
+var paletteDrift = random(1)
 
 export function sliderSpeed(v) { speed = 0.25 + v * 1.35 }
 export function sliderTrail(v) { trail = v }
 export function sliderPalette(v) { palette = v }
+export function toggleAutoPalette(v) { autoPalette = v }
 
 var NUM_SPARKS = 10
 var sparkPos = array(NUM_SPARKS)
@@ -37,17 +40,22 @@ for (var i = 0; i < NUM_SPARKS; i++) {
   launchSpark(i, 1)
 }
 
+function activePal() {
+  return autoPalette ? wave(paletteDrift + palette * 0.5) : palette
+}
+
 function getCoolingHue(v, seed) {
+  var pal = activePal()
   // v goes from 1 (hot head) -> 0 (cooling tail)
-  if (palette < 0.5) {
-    var k = palette * 2
+  if (pal < 0.5) {
+    var k = pal * 2
     // Molten Opal: Gold (0.12) -> Coral (0.01) -> Magenta (0.87)
     var opal = mod(mix(0.86, 1.12, v) + (seed - 0.5) * 0.05, 1)
     // Dichroic: Deep Indigo/Violet (0.78) -> Electric Cyan (0.52)
     var dich = mod(mix(0.78, 0.51, v) + (seed - 0.5) * 0.06, 1)
     return mod(mix(opal, dich, k), 1)
   } else {
-    var k2 = (palette - 0.5) * 2
+    var k2 = (pal - 0.5) * 2
     var dich2 = mod(mix(0.78, 0.51, v) + (seed - 0.5) * 0.06, 1)
     // Diamond Ice: Cobalt (0.64) -> Ice Blue (0.56)
     var ice = mod(mix(0.66, 0.55, v) + (seed - 0.5) * 0.04, 1)
@@ -57,6 +65,7 @@ function getCoolingHue(v, seed) {
 
 export function beforeRender(delta) {
   var dt = min(delta / 1000, 0.1)
+  if (autoPalette) paletteDrift = mod(paletteDrift + dt * 0.012, 1)
 
   // Smooth cooling trail decay
   var decayRate = mix(8.5, 1.8, trail)
