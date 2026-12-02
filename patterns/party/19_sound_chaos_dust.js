@@ -11,7 +11,7 @@
   - Heavy drops: full-crystal swirling firework-dust storm that snaps back to dark on breaks!
 */
 
-var CROWN = 60 / 106
+var CROWN = 75 / 106 // ~0.7075: top diamond crown = last 31cm (~50 LEDs, idx 120..169)
 var NOISE_FLOOR = 0.0003
 
 export var frequencyData = array(32)

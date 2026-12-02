@@ -37,7 +37,6 @@ case "$MODE" in
     echo "Loading PARTY / SOUND-REACTIVE playlist (${MS}ms per pattern)..."
     pbz playlist set \
       "q9xD8TdNBN2ifbzqN:${MS}" \
-      "uSDprvKsfmKv722Pw:${MS}" \
       "vkQqtXW8A6A7KAruY:${MS}" \
       "tEu6S5RBBFnKxMjBK:${MS}" \
       "wLcigEuZvtQSBn7jv:${MS}" \
@@ -63,7 +62,6 @@ case "$MODE" in
       "XW8HEdQn5ZBb5Ky3k:${MS}" \
       "q9xD8TdNBN2ifbzqN:${MS}" \
       "wDn9FrZh8zZfKweL4:${MS}" \
-      "uSDprvKsfmKv722Pw:${MS}" \
       "i6zEssHfA9gWDLEwn:${MS}" \
       "vkQqtXW8A6A7KAruY:${MS}" \
       "pxH7PgGxoM7WPrFWs:${MS}" \

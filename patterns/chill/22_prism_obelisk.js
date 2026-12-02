@@ -1,46 +1,52 @@
 /*
-  22 - Prism Obelisk [Chill / Geometry-Aware Ambient]
+  22 - Prism Obelisk (Reworked) [Chill / Geometry-Aware Showpiece]
   Infinity Crystal — 6 parallel strips (3x 60cm lower + 3x 106cm to apex), 1D mode.
 
-  Sculptural chill ambient pattern celebrating the crystal's 60cm / 106cm split:
-  - LOWER 6-RIB PILLAR (0.00 -> 0.566): Deep, velvety dark-glass currents gliding
-    slowly upward toward the girdle in rich jewel tones.
-  - GIRDLE RING (~0.566): Soft breathing halo where the two halves meet.
-  - UPPER 3-RIB DIAMOND CROWN (0.566 -> 1.00): Brighter, contrasting iridescent
-    crown with gentle champagne/diamond shimmer focused toward the apex tip.
+  Choreographed specifically around your crystal's 60cm / 106cm architecture:
+  1. Crisp luminous energy pulses glide up all 6 lower ribs through dark glass.
+  2. Each pulse slams into the girdle seam (0.566), igniting a bright collar
+     flash and launching a contrasting jewel wave up the 3 diamond crown ridges.
+  3. The crown wave pinches into a blazing white-hot apex jewel at the tip (1.0)
+     and echoes back down the diamond facets as sparkling refraction dust!
 */
 
 export var energyAverage = 0 // exposed for Auto-Vibe live room sound monitoring
+export var frequencyData = array(32)
 
-var CROWN = 60 / 106
+var CROWN = 75 / 106 // ~0.7075: top diamond crown = last 31cm (~50 LEDs, idx 120..169)
 
-var speed = 0.55
-var crownGlow = 0.75
-var palette = 0.0 // 0 = Deep Indigo / Champagne Gold Crown, 0.5 = Deep Jade / Rose Crown, 1 = Velvet Violet / Ice-Cyan Crown
+var speed = 1.0
+var contrast = 0.65
+var palette = 0.0 // 0 = Cobalt Pillar / Gold-Cyan Crown, 0.5 = Magenta Pillar / Ice-Cyan Crown, 1 = Emerald Pillar / Rose-Gold Crown
 var autoPalette = 1
 var paletteDrift = random(1)
 
-export function sliderSpeed(v) { speed = 0.15 + v * 1.25 }
-export function sliderCrownGlow(v) { crownGlow = v }
+export function sliderSpeed(v) { speed = 0.35 + v * 1.85 }
+export function sliderContrast(v) { contrast = v }
 export function sliderPalette(v) { palette = v }
 export function toggleAutoPalette(v) { autoPalette = v }
 
-var flowT = 0
-var crownT = 0
-var breathT = 0
-
-// Gentle sparkling glints exclusively inside the 3-rib diamond crown
-var NUM_GLINTS = 10
-var gPos = array(NUM_GLINTS)
-var gPhase = array(NUM_GLINTS)
-var gRate = array(NUM_GLINTS)
-var glintV = array(pixelCount)
-
-for (var i = 0; i < NUM_GLINTS; i++) {
-  gPos[i] = CROWN + random(1.0 - CROWN)
-  gPhase[i] = random(1)
-  gRate[i] = 0.22 + random(0.45)
+// 3 staggered energy pulses ascending the lower 6-rib pillar
+var NUM_PULSES = 3
+var pPos = array(NUM_PULSES)
+for (var i = 0; i < NUM_PULSES; i++) {
+  pPos[i] = (i / NUM_PULSES) * CROWN
 }
+
+// Crown waves launched whenever a lower pulse strikes the girdle
+var MAX_WAVES = 3
+var wActive = array(MAX_WAVES)
+var wPos = array(MAX_WAVES)
+var wDir = array(MAX_WAVES) // 1 = rising to apex, -1 = echoing back down crown
+var wLife = array(MAX_WAVES)
+for (var w = 0; w < MAX_WAVES; w++) wActive[w] = 0
+
+var girdleFlash = 0
+var apexFlash = 0
+
+var pixV = array(pixelCount)
+var pixH = array(pixelCount)
+var pixW = array(pixelCount)
 
 function activePal() {
   return autoPalette ? wave(paletteDrift + palette * 0.5) : palette
@@ -48,33 +54,114 @@ function activePal() {
 
 function pillarHue() {
   var pal = activePal()
-  if (pal < 0.5) return mix(0.68, 0.46, pal * 2)      // Deep Indigo -> Deep Jade
-  return mix(0.46, 0.77, (pal - 0.5) * 2)             // Deep Jade -> Velvet Violet
+  if (pal < 0.5) return mix(0.65, 0.88, pal * 2)      // Deep Cobalt -> Hot Magenta
+  return mod(mix(0.88, 1.44, (pal - 0.5) * 2), 1)     // Hot Magenta -> Deep Emerald
 }
 
 function crownHue() {
   var pal = activePal()
-  if (pal < 0.5) return mod(mix(0.11, 0.90, pal * 2), 1) // Champagne Gold -> Soft Rose/Magenta
-  return mod(mix(0.90, 0.53, (pal - 0.5) * 2), 1)        // Soft Rose -> Diamond Cyan
+  if (pal < 0.5) return mod(mix(0.11, 0.52, pal * 2), 1) // Molten Gold -> Electric Cyan
+  return mod(mix(0.52, 0.94, (pal - 0.5) * 2), 1)        // Electric Cyan -> Rose Gold
+}
+
+function launchCrownWave() {
+  for (var w = 0; w < MAX_WAVES; w++) {
+    if (wActive[w] == 0) {
+      wActive[w] = 1
+      wPos[w] = CROWN
+      wDir[w] = 1
+      wLife[w] = 1.0
+      return
+    }
+  }
 }
 
 export function beforeRender(delta) {
   var dt = min(delta / 1000, 0.1)
-  if (autoPalette) paletteDrift = mod(paletteDrift + dt * 0.012, 1)
-  flowT = mod(flowT + dt * 0.24 * speed, 1)
-  crownT = mod(crownT + dt * 0.16 * speed, 1)
-  breathT = mod(breathT + dt * 0.12 * speed, 1)
+  if (autoPalette) paletteDrift = mod(paletteDrift + dt * 0.011, 1)
 
-  for (var p = 0; p < pixelCount; p++) glintV[p] = 0
-  for (var i = 0; i < NUM_GLINTS; i++) {
-    gPhase[i] += gRate[i] * speed * dt
-    if (gPhase[i] >= 1) {
-      gPhase[i] = 0
-      gPos[i] = CROWN + random(1.0 - CROWN)
+  girdleFlash = max(0, girdleFlash - dt * 3.8)
+  apexFlash = max(0, apexFlash - dt * 3.2)
+
+  // Clean trail decay leaves deep obsidian dark space between pulses
+  var decayRate = mix(3.2, 8.5, contrast)
+  var decay = pow(0.04, dt * decayRate * 0.45)
+  var wDecay = pow(0.01, dt * 4.5)
+  for (var p = 0; p < pixelCount; p++) {
+    pixV[p] *= decay
+    pixW[p] *= wDecay
+  }
+
+  var pH = pillarHue()
+  var cH = crownHue()
+
+  // 1. Advance lower-pillar pulses smoothly from base (0.0) -> girdle (CROWN)
+  var pVel = 0.24 * speed
+  for (var i = 0; i < NUM_PULSES; i++) {
+    var prevP = pPos[i]
+    pPos[i] += pVel * dt
+
+    if (pPos[i] >= CROWN) {
+      pPos[i] -= CROWN
+      girdleFlash = 1.0
+      launchCrownWave()
+    } else {
+      // Paint sleek sub-pixel comet pulse rising up all 6 lower seams
+      var r = 0.032
+      var sIdx = clamp(floor((min(prevP, pPos[i]) - r) * pixelCount), 0, pixelCount - 1)
+      var eIdx = clamp(ceil((max(prevP, pPos[i]) + r) * pixelCount), 0, pixelCount - 1)
+      for (var k = sIdx; k <= eIdx; k++) {
+        var kp = k / pixelCount
+        if (kp < CROWN) {
+          var d = abs(kp - pPos[i]) / r
+          if (d < 1) {
+            var shape = pow(1 - d, 1.5)
+            if (shape > pixV[k]) {
+              pixV[k] = shape
+              pixH[k] = mod(pH + (kp / CROWN) * 0.05, 1)
+              pixW[k] = max(pixW[k], pow(shape, 2.5) * 0.5)
+            }
+          }
+        }
+      }
     }
-    var gv = pow(sin(gPhase[i] * PI), 2.8) * (0.4 + crownGlow * 0.6)
-    var idx = clamp(floor(gPos[i] * (pixelCount - 1)), 0, pixelCount - 1)
-    if (gv > glintV[idx]) glintV[idx] = gv
+  }
+
+  // 2. Advance diamond-crown waves (surge to apex -> pinch -> echo back down crown!)
+  var cVel = 0.55 * speed
+  for (var w = 0; w < MAX_WAVES; w++) {
+    if (wActive[w] == 1) {
+      var prevW = wPos[w]
+      wPos[w] += wDir[w] * cVel * dt
+
+      if (wDir[w] == 1 && wPos[w] >= 1.0) {
+        wPos[w] = 1.0
+        wDir[w] = -1
+        wLife[w] = 0.65
+        apexFlash = 1.0
+      } else if (wDir[w] == -1 && wPos[w] <= CROWN) {
+        wActive[w] = 0
+        continue
+      }
+
+      var wr = 0.038
+      var ws = clamp(floor((min(prevW, wPos[w]) - wr) * pixelCount), 0, pixelCount - 1)
+      var we = clamp(ceil((max(prevW, wPos[w]) + wr) * pixelCount), 0, pixelCount - 1)
+      for (var k2 = ws; k2 <= we; k2++) {
+        var kp2 = k2 / pixelCount
+        if (kp2 >= CROWN) {
+          var d2 = abs(kp2 - wPos[w]) / wr
+          if (d2 < 1) {
+            var sh = pow(1 - d2, 1.4) * wLife[w]
+            if (sh > pixV[k2]) {
+              pixV[k2] = sh
+              pixH[k2] = mod(cH + ((kp2 - CROWN) / (1 - CROWN)) * 0.06, 1)
+              pixW[k2] = max(pixW[k2], pow(sh, 1.8) * 0.85)
+            }
+          }
+        }
+      }
+    }
   }
 }
 
@@ -83,34 +170,21 @@ export function render(index) {
   var pH = pillarHue()
   var cH = crownHue()
 
-  // Soft breathing halo right at the girdle seam (0.566)
+  // Crisp girdle collar ring flash at CROWN (0.566)
   var gDist = abs(pct - CROWN)
-  var breath = 0.5 + 0.5 * wave(breathT)
-  var girdleV = (gDist < 0.045) ? pow(1 - gDist / 0.045, 2.0) * (0.2 + breath * 0.45) : 0
+  var gV = (gDist < 0.028) ? pow(1 - gDist / 0.028, 1.6) * (0.1 + girdleFlash * 0.9) : 0
 
-  if (pct < CROWN) {
-    // --- LOWER 6-RIB PILLAR: Calm, velvety, deep-contrast rising silk ---
-    var localP = pct / CROWN
-    var w1 = pow(wave(localP * 2.2 - flowT), 2.2)
-    var w2 = pow(wave(localP * 3.8 - flowT * 1.4 + 0.4), 2.8) * 0.45
-    var v = clamp(0.05 + (w1 + w2) * mix(0.62, 0.44, crownGlow), 0, 1)
+  // Blazing apex jewel pinch at tip (pct > 0.82)
+  var aV = (pct > 0.82 && apexFlash > 0.01) ? pow((pct - 0.82) / 0.18, 2.0) * apexFlash : 0
 
-    if (girdleV > v) {
-      hsv(mix(pH, cH, 0.5), 0.55, pow(girdleV, 1.45))
-      return
-    }
-    hsv(mod(pH + localP * 0.06, 1), 0.94, pow(v, 1.65))
+  var pv = pixV[index]
+  if (aV >= pv && aV > gV && aV > 0.01) {
+    hsv(cH, clamp(0.45 - aV * 0.45, 0, 1), pow(clamp(aV, 0, 1), 1.3))
+  } else if (gV >= pv && gV > 0.01) {
+    hsv(mix(pH, cH, 0.5), clamp(0.85 - gV * 0.8, 0.05, 1), pow(clamp(gV, 0, 1), 1.35))
+  } else if (pv > 0.008) {
+    hsv(pixH[index], clamp(1 - pixW[index] * 0.85, 0.05, 1), pow(clamp(pv, 0, 1), 1.5))
   } else {
-    // --- UPPER 3-RIB DIAMOND CROWN: Brighter, contrasting luminous jewel ---
-    var crownP = (pct - CROWN) / (1 - CROWN)
-    var aura = 0.45 + 0.55 * wave(crownP * 1.6 - crownT)
-    var tipBloom = pow(crownP, 2.0) * 0.35 * breath
-    var baseV = clamp((0.28 + aura * 0.52 + tipBloom) * (0.55 + crownGlow * 0.55), 0, 1)
-
-    var gv = glintV[index]
-    var outV = clamp(max(baseV, gv) + girdleV * 0.4, 0, 1)
-    // Bright opalescent crown with crisp white-pearl glints
-    var sat = clamp(0.72 - gv * 0.68 - tipBloom * 0.4, 0.05, 1)
-    hsv(mod(cH + crownP * 0.04, 1), sat, pow(outV, 1.4))
+    hsv(0, 0, 0)
   }
 }

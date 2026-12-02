@@ -10,8 +10,9 @@
 */
 
 export var energyAverage = 0 // exposed for Auto-Vibe live room sound monitoring
+export var frequencyData = array(32)
 
-var CROWN = 60 / 106
+var CROWN = 75 / 106 // ~0.7075: top diamond crown = last 31cm (~50 LEDs, idx 120..169)
 
 var flameHeight = 0.6
 var flicker = 0.45
@@ -53,10 +54,10 @@ function fireHue(heat) {
   // heat: 0 (cool outer tip) -> 1 (white-hot coal core)
   if (ft < 0.5) {
     var k = ft * 2
-    // Classic Cozy Hearth: Deep Crimson (0.0) -> Warm Amber (0.055) -> Golden Yellow (0.115)
-    var classicH = mix(0.0, 0.115, pow(heat, 1.35))
-    // Sunset Hearth: Deep Rose/Magenta (0.91) -> Coral (0.02) -> Gold (0.12)
-    var sunsetH = mod(mix(0.90, 1.12, pow(heat, 1.1)), 1)
+    // Classic Cozy Hearth: Deep Crimson (0.0) -> Fiery Orange (0.042) -> Warm Amber-Gold (0.085)
+    var classicH = mix(0.0, 0.085, pow(heat, 1.85))
+    // Sunset Hearth: Deep Rose/Magenta (0.91) -> Coral (0.02) -> Warm Amber (0.09)
+    var sunsetH = mod(mix(0.90, 1.09, pow(heat, 1.35)), 1)
     return mod(mix(classicH, sunsetH, k), 1)
   } else {
     var k2 = (ft - 0.5) * 2
@@ -115,17 +116,17 @@ export function render(index) {
   var baseHeat = 1.0 - (pct / effHeight)
   var heat = clamp(baseHeat + turb * (0.35 + pct * 0.45), 0, 1)
 
-  // Extra warm glowing coal bed right at the very bottom (pct < 0.12)
-  if (pct < 0.12) {
-    var coal = (1.0 - pct / 0.12) * 0.35
+  // Compact warm glowing coal bed right at the very bottom (pct < 0.05)
+  if (pct < 0.05) {
+    var coal = (1.0 - pct / 0.05) * 0.18
     heat = clamp(heat + coal, 0, 1)
   }
 
   var ev = emberV[index]
   if (ev > heat * 0.9 && ev > 0.02) {
     // Drifting glowing ember inside the dark upper diamond crown
-    var eh = fireHue(0.45 + ev * 0.4)
-    var es = clamp(0.95 - pow(ev, 2.5) * 0.45, 0.3, 1)
+    var eh = fireHue(0.35 + ev * 0.35)
+    var es = clamp(0.98 - pow(ev, 3.0) * 0.22, 0.72, 1)
     hsv(eh, es, pow(clamp(ev, 0, 1), 1.5))
     return
   }
@@ -136,8 +137,9 @@ export function render(index) {
   }
 
   var h = fireHue(heat)
-  // Soft incandescent white-gold core only at the hottest coals/heart of the flame
-  var sat = clamp(1.0 - pow(heat, 3.2) * 0.58, 0.35, 1)
+  // Keep flames deeply saturated red/orange; only a tiny subtle warm-gold core right at the base
+  var baseFactor = 1.0 - clamp(pct / 0.10, 0, 1)
+  var sat = clamp(1.0 - pow(heat, 5.0) * 0.22 * baseFactor, 0.76, 1)
   // Gamma-shaped brightness keeps flame tips deep velvety crimson against obsidian glass
   var v = pow(heat, 1.75)
 

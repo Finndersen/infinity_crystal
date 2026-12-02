@@ -11,7 +11,7 @@
   - Treble (bins 17..31) -> crisp diamond-white & lilac glints in the 3-rib crown!
 */
 
-var CROWN = 60 / 106
+var CROWN = 75 / 106 // ~0.7075: top diamond crown = last 31cm (~50 LEDs, idx 120..169)
 var NOISE_FLOOR = 0.0003
 
 export var frequencyData = array(32)
@@ -169,10 +169,10 @@ export function beforeRender(delta) {
   }
   midAvg = mix(midAvg, midVal, clamp(dt * 3.0, 0.02, 0.25))
 
-  // Treble -> crisp diamond-white & lilac starlight burst inside the 3-rib crown (CROWN..0.98)
+  // Treble -> crisp diamond-white & lilac starlight burst inside the top 31cm crown (CROWN..0.98)
   if (trebVal > trebAvg * 1.24 + 0.035 && trebVal > 0.05 && trebCD <= 0) {
     var tH = 0.72 + random(0.10)
-    spawnBurst(CROWN + 0.04 + random(0.38), tH, 0.24 + random(0.20), 0.92)
+    spawnBurst(CROWN + 0.03 + random(0.24), tH, 0.24 + random(0.20), 0.92)
     trebCD = 0.10
   }
   trebAvg = mix(trebAvg, trebVal, clamp(dt * 3.2, 0.02, 0.25))

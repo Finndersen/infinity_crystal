@@ -11,8 +11,9 @@
 */
 
 export var energyAverage = 0 // exposed for Auto-Vibe live room sound monitoring
+export var frequencyData = array(32)
 
-var CROWN = 60 / 106
+var CROWN = 75 / 106 // ~0.7075: top diamond crown = last 31cm (~50 LEDs, idx 120..169)
 
 var speed = 0.65
 var depth = 0.55     // 0 = lush velvety ambient room wash, 1 = deep hypnotic mirror valleys
@@ -22,7 +23,7 @@ export function sliderSpeed(v) { speed = 0.2 + v * 1.6 }
 export function sliderDepth(v) { depth = v }
 export function sliderShimmer(v) { shimmer = v }
 
-var hueBase = 0.58 // starts in serene aqua-cobalt
+var hueBase = random(1) // starts on a fresh random color family each load
 var wPhase1 = 0
 var wPhase2 = 0
 var breathPhase = 0

@@ -8,6 +8,7 @@
 */
 
 export var energyAverage = 0 // exposed for Auto-Vibe live room sound monitoring
+export var frequencyData = array(32)
 
 var starDensity = 0.65
 var meteorRate = 0.45

@@ -11,15 +11,18 @@
 */
 
 export var energyAverage = 0 // exposed for Auto-Vibe live room sound monitoring
+export var frequencyData = array(32)
 
-var CROWN = 60 / 106 // ~0.566: diamond crown starts here
+var CROWN = 75 / 106 // ~0.7075: top diamond crown = last 31cm (~50 LEDs, idx 120..169)
 
 var launchRate = 0.55
 var gravity = 0.45
-var sparkle = 0.7
+var sparkle = 0.78
+var burstSize = 0.62
 
 export function sliderLaunchRate(v) { launchRate = v }
-export function sliderGravity(v) { gravity = 0.15 + v * 0.85 }
+export function sliderBurstSize(v) { burstSize = v }
+export function sliderGravity(v) { gravity = 0.1 + v * 0.9 }
 export function sliderSparkle(v) { sparkle = v }
 
 // Up to 2 rockets ascending at a time
@@ -30,8 +33,8 @@ var rVel = array(MAX_ROCKETS)
 var rBurstH = array(MAX_ROCKETS) // target burst height inside the diamond crown
 var rHue = array(MAX_ROCKETS)
 
-// Shared explosion spark pool (glittering falling embers)
-var MAX_SPARKS = 28
+// Shared explosion spark pool (rich glittering burst embers)
+var MAX_SPARKS = 40
 var sActive = array(MAX_SPARKS)
 var sPos = array(MAX_SPARKS)
 var sVel = array(MAX_SPARKS)
@@ -48,9 +51,10 @@ var flashHue = 0.1
 var pixV = array(pixelCount)
 var pixH = array(pixelCount)
 var pixS = array(pixelCount)
+var pixIsSpark = array(pixelCount) // 0 = rocket trail (clean fade), 1 = explosion ember (sparkles!)
 
 var launchTimer = 0.2
-var paletteIdx = 0
+var paletteIdx = floor(random(6))
 
 for (var r = 0; r < MAX_ROCKETS; r++) rActive[r] = 0
 for (var s = 0; s < MAX_SPARKS; s++) sActive[s] = 0
@@ -71,11 +75,11 @@ function launchRocket() {
     if (rActive[r] == 0) {
       rActive[r] = 1
       rPos[r] = 0.0
-      // Aim detonation squarely inside the top diamond crown (0.68 .. 0.94)
-      rBurstH[r] = CROWN + 0.12 + random(0.26)
-      // Calculate launch velocity so the rocket gracefully crests right near rBurstH
-      var g = 0.55 + gravity * 1.15
-      rVel[r] = sqrt(2 * g * rBurstH[r]) * 1.06
+      // Aim detonation squarely inside the top 31cm diamond crown (0.76 .. 0.95)
+      rBurstH[r] = CROWN + 0.05 + random(0.19)
+      // Launch velocity tuned so the rocket decelerates smoothly and nearly stalls at rBurstH
+      var g = 0.65 + gravity * 1.15
+      rVel[r] = sqrt(2 * g * rBurstH[r])
       rHue[r] = nextFireworkHue()
       return
     }
@@ -88,17 +92,18 @@ function detonate(pos, baseHue) {
   flashHue = baseHue
 
   var spawned = 0
-  var count = 14
+  var count = 16
+  var spreadScale = 0.48 + burstSize * 0.85
   for (var s = 0; s < MAX_SPARKS; s++) {
     if (sActive[s] == 0 && spawned < count) {
       sActive[s] = 1
       sPos[s] = pos
-      // Symmetric burst: some sparks shoot up into the apex tip, most fan downward
-      var dir = (spawned % 3 == 0) ? 1 : -1
-      sVel[s] = dir * (0.12 + random(0.55))
-      sMaxLife[s] = 0.9 + random(1.1)
+      // Symmetric burst around detonation point; configurable spread via sliderBurstSize
+      var dir = (spawned % 2 == 0) ? 1 : -1
+      sVel[s] = dir * (0.12 + random(0.48)) * spreadScale
+      sMaxLife[s] = 1.15 + random(1.05)
       sLife[s] = sMaxLife[s]
-      // Slight dual-tone shimmer inside each firework burst
+      // Original rich dual-tone shimmer inside each firework shell
       sHue[s] = mod(baseHue + (random(1) - 0.5) * 0.10, 1)
       sPhase[s] = random(1)
       spawned++
@@ -108,25 +113,33 @@ function detonate(pos, baseHue) {
 
 export function beforeRender(delta) {
   var dt = min(delta / 1000, 0.1)
-  flashV = max(0, flashV - dt * 5.5)
+  // Snappy ~190ms expanding burst flash
+  flashV = max(0, flashV - dt * 5.2)
 
-  // Decay pixel trail buffer smoothly (leaving dark obsidian glass between fireworks)
-  var trailDecay = pow(0.025, dt * 2.8)
+  // Clean rocket fade + crisp twinkle glints ONLY inside exploded firework embers (not the rocket trail!)
+  var trailDecay = pow(0.025, dt * 2.6)
   for (var p = 0; p < pixelCount; p++) {
     pixV[p] *= trailDecay
+    if (pixV[p] < 0.015) {
+      pixIsSpark[p] = 0
+    } else if (pixIsSpark[p] == 1 && sparkle > 0.05 && pixV[p] > 0.04 && pixV[p] < 0.45 && random(1) < 0.10 * sparkle) {
+      pixV[p] = 0.72 + random(0.18)
+      pixS[p] = 0.18 + random(0.42)
+      pixIsSpark[p] = 0 // glint once crisply, then fade cleanly into dark glass
+    }
   }
 
   // Schedule rocket launches
   launchTimer -= dt
   if (launchTimer <= 0) {
     launchRocket()
-    var gap = mix(3.4, 0.75, launchRate)
+    var gap = mix(3.4, 0.85, launchRate)
     launchTimer = gap * (0.7 + random(0.6))
   }
 
-  var g = 0.55 + gravity * 1.15
+  var g = 0.65 + gravity * 1.15
 
-  // 1. Advance ascending rockets (warm gold comet head + sparkling ember trail)
+  // 1. Advance ascending rockets (warm gold comet head decelerating to a near-stall at apex)
   for (var r = 0; r < MAX_ROCKETS; r++) {
     if (rActive[r] == 1) {
       var prevP = rPos[r]
@@ -137,45 +150,49 @@ export function beforeRender(delta) {
       var i0 = clamp(floor(min(prevP, rPos[r]) * (pixelCount - 1)), 0, pixelCount - 1)
       var i1 = clamp(ceil(max(prevP, rPos[r]) * (pixelCount - 1)), 0, pixelCount - 1)
       for (var k = i0; k <= i1; k++) {
-        pixV[k] = 0.95
+        pixV[k] = 0.56
         pixH[k] = 0.095 // warm firework rocket gold
-        pixS[k] = 0.55
+        pixS[k] = 0.62
+        pixIsSpark[k] = 0
       }
 
-      // Detonate once it reaches target height in the diamond crown or starts cresting
-      if (rPos[r] >= rBurstH[r] || rVel[r] <= 0.08) {
-        var burstP = clamp(rPos[r], CROWN + 0.06, 0.96)
+      // Detonate right as the rocket slows to a stall near the top (or reaches ceiling)
+      if (rVel[r] <= 0.10 || rPos[r] >= 0.96) {
+        var burstP = clamp(rPos[r], CROWN + 0.04, 0.95)
         rActive[r] = 0
         detonate(burstP, rHue[r])
       }
     }
   }
 
-  // 2. Advance explosion sparks (air drag + gentle gravity + crackling glitter!)
-  var sparkG = (0.18 + gravity * 0.45)
-  var drag = pow(0.28, dt)
+  // 2. Advance explosion sparks (realistic air-braked burst -> graceful twinkling cascade)
+  var sparkG = (0.065 + gravity * 0.155)
+  var drag = pow(0.14, dt)
   for (var s = 0; s < MAX_SPARKS; s++) {
     if (sActive[s] == 1) {
       sVel[s] = sVel[s] * drag - sparkG * dt
       sPos[s] += sVel[s] * dt
       sLife[s] -= dt
-      sPhase[s] = mod(sPhase[s] + dt * (5.5 + sparkle * 9.0), 1)
+      sPhase[s] = mod(sPhase[s] + dt * (6.5 + sparkle * 10.5), 1)
 
       if (sLife[s] <= 0 || sPos[s] < 0) {
         sActive[s] = 0
       } else if (sPos[s] <= 1.0) {
         var lifeFrac = clamp(sLife[s] / sMaxLife[s], 0, 1)
-        // Glittering crackle twinkle as sparks drift downward!
-        var twinkle = 1.0 - sparkle * 0.72 * (1.0 - pow(wave(sPhase[s]), 2.5))
-        var v = pow(lifeFrac, 0.85) * twinkle
+        // Natural twinkling glitter as embers cool and drift downward
+        var twWave = pow(wave(sPhase[s]), 2.6)
+        var twinkle = 1.0 - sparkle * 0.78 * (1.0 - twWave)
+        var v = pow(lifeFrac, 0.78) * twinkle * 0.68
+        // Natural incandescent cooling: bright hot core -> rich saturated jewel ember
+        var sat = clamp(1.0 - pow(lifeFrac, 2.8) * 0.65 - (twWave > 0.90 ? 0.25 : 0), 0.15, 1)
 
         var fIdx = sPos[s] * (pixelCount - 1)
         var idx = clamp(floor(fIdx), 0, pixelCount - 1)
         if (v > pixV[idx]) {
           pixV[idx] = v
           pixH[idx] = sHue[s]
-          // Sparks start blazing white-hot and cool into rich saturated jewel tones
-          pixS[idx] = clamp(1.0 - pow(lifeFrac, 2.5) * 0.85 - (twinkle > 0.92 ? 0.25 : 0), 0.05, 1)
+          pixS[idx] = sat
+          pixIsSpark[idx] = 1
         }
       }
     }
@@ -185,18 +202,21 @@ export function beforeRender(delta) {
 export function render(index) {
   var pct = index / pixelCount
 
-  // Brief white-hot detonation bloom right inside the diamond crown
+  // Expanding pinpoint -> outward burst flash right at the detonation point
   var fv = 0
   if (flashV > 0.02) {
+    var burstProg = 1.0 - flashV // 0 at detonation -> 1 as flash fades
+    var curRad = mix(0.015, 0.055 + burstSize * 0.045, burstProg)
     var d = abs(pct - flashPos)
-    if (d < 0.09) {
-      fv = pow(1 - d / 0.09, 1.8) * flashV
+    if (d < curRad) {
+      fv = pow(1 - d / curRad, 1.75) * flashV
     }
   }
 
   var pv = pixV[index]
   if (fv >= pv && fv > 0.01) {
-    hsv(flashHue, clamp(0.4 - fv * 0.4, 0, 1), pow(clamp(fv, 0, 1), 1.3))
+    // Full-power pure white-hot flash (notably brighter than rocket & embers)
+    hsv(flashHue, clamp(0.28 - fv * 0.35, 0.0, 1), clamp(fv * 1.35, 0, 1))
   } else if (pv > 0.008) {
     hsv(pixH[index], pixS[index], pow(clamp(pv, 0, 1), 1.55))
   } else {

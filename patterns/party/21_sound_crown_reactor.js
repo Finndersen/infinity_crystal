@@ -12,7 +12,7 @@
     facets, and white-hot apex pinches in a bold contrasting color!
 */
 
-var CROWN = 60 / 106 // ~0.566: exact boundary between 6-rib lower pillar & 3-rib diamond crown
+var CROWN = 75 / 106 // ~0.7075: top diamond crown = last 31cm (~50 LEDs, idx 120..169)
 
 export var frequencyData = array(32)
 export var energyAverage = 0

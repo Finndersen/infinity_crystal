@@ -8,6 +8,7 @@
 */
 
 export var energyAverage = 0 // exposed for Auto-Vibe live room sound monitoring
+export var frequencyData = array(32)
 
 var speed = 1.6
 var podLength = 0.055 // fraction of strip length (~9 LEDs at 170 px)
