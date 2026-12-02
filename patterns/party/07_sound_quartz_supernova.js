@@ -9,26 +9,22 @@
   evaporating back into dark diamond dust.
 */
 
-var CROWN = 60 / 106
-var NOISE_FLOOR = 0.0003
+var CROWN = 75 / 106 // ~0.7075: top diamond crown = last 31cm (~50 LEDs, idx 120..169)
 
 export var frequencyData = array(32)
 export var energyAverage = 0
 export var light = -1
 
-var sensitivity = 0.55
+var sensitivity = 0.6
 var waveSpeed = 0.55
 var idleGlow = 0.45
 
-export function sliderSensitivity(v) { sensitivity = 0.1 + v * 0.9 }
+export function sliderSensitivity(v) { sensitivity = v }
 export function sliderWaveSpeed(v) { waveSpeed = 0.25 + v * 0.75 }
 export function sliderIdleGlow(v) { idleGlow = v }
 
-// Noise-gated PI AGC + unclamped relative-peak kick detector (tuned for enclosed-base mic)
-var agcI = 45
-var gain = 45
-var avgEng = 0.08
-var bassAvg = 0.05
+// Scale-free self-normalizing bass kick detector (volume-independent!)
+var bassAvg = 0.0005
 var cooldown = 0
 
 // Up to 5 simultaneous ascending shockwaves
@@ -73,40 +69,24 @@ export function beforeRender(delta) {
   cooldown = max(0, cooldown - dt)
   apexBurst = max(0, apexBurst - dt * 3.0)
 
-  var bassRaw = 0
-  var engRaw = 0
+  var bassSum = 0
   if (light != -1) {
-    bassRaw = (frequencyData[0] + frequencyData[1] + frequencyData[2] + frequencyData[3]) * 0.25
-    engRaw = energyAverage
+    for (var b = 0; b < 5; b++) bassSum += frequencyData[b]
   } else {
     var d = time(0.025)
-    bassRaw = pow(wave(d), 8) * 0.05
-    engRaw = bassRaw * 0.6
+    bassSum = pow(wave(d), 8) * 0.04
   }
 
-  var cleanEng = max(0, engRaw - NOISE_FLOOR)
-  var cleanBass = max(0, bassRaw - NOISE_FLOOR * 0.8)
+  // Scale-free self-normalizing kick detector (same reliable engine as Frequency Fountain)
+  var ratioThresh = mix(1.85, 1.14, sensitivity)
+  var minFloor = mix(0.0012, 0.00015, sensitivity)
+  var bassRatio = bassSum / max(bassAvg, minFloor)
 
-  if (cleanEng > 0.0002) {
-    var err = 0.45 - avgEng
-    agcI = clamp(agcI + err * dt * 18, 5, 320)
-    gain = clamp(agcI + err * 10, 5, 360)
-  } else {
-    agcI = mix(agcI, 45, clamp(dt * 0.5, 0.005, 0.1))
-    gain = agcI
-  }
-
-  var scale = gain * (0.4 + sensitivity * 3.2)
-  var engVal = cleanEng * scale
-  var bassVal = cleanBass * scale * 1.45
-  avgEng = mix(avgEng, clamp(engVal, 0, 1.5), clamp(dt * 2.5, 0.01, 0.3))
-
-  // Unclamped relative-peak kick detector: fires reliably on every beat!
-  if (bassVal > bassAvg * 1.22 + 0.04 && bassVal > 0.06 && cooldown <= 0) {
-    launchWave(clamp(0.65 + (bassVal - bassAvg) * 0.7, 0.65, 1.0))
+  if (bassRatio > ratioThresh && bassSum > minFloor && cooldown <= 0) {
+    launchWave(clamp(0.65 + (bassRatio - 1.0) * 0.65, 0.65, 1.0))
     cooldown = 0.14
   }
-  bassAvg = mix(bassAvg, bassVal, clamp(dt * 2.8, 0.02, 0.25))
+  bassAvg = mix(bassAvg, bassSum, clamp(dt * 2.5, 0.015, 0.25))
 
   // Advance shockwaves upward from base -> apex
   var spd = 0.8 + waveSpeed * 1.9

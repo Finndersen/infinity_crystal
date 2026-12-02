@@ -8,8 +8,9 @@
 */
 
 export var energyAverage = 0 // exposed for Auto-Vibe live room sound monitoring
+export var frequencyData = array(32)
 
-var CROWN = 60 / 106
+var CROWN = 75 / 106 // ~0.7075: top diamond crown = last 31cm (~50 LEDs, idx 120..169)
 
 var speed = 1.25
 var contrast = 0.65  // 0 = lush moving wash, 1 = deep sculptural molten ribbons

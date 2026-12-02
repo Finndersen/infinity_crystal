@@ -9,14 +9,15 @@
 */
 
 export var energyAverage = 0 // exposed for Auto-Vibe live room sound monitoring
+export var frequencyData = array(32)
 
-var speed = 0.4
+var speed = 1.35
 var ribbonWidth = 0.45
 var hueShift = 0.0 // 0 = Classic Synthwave Magenta + Cyan
 var autoPalette = 1
 var paletteDrift = random(1)
 
-export function sliderSpeed(v) { speed = 0.08 + v * 0.92 }
+export function sliderSpeed(v) { speed = 0.45 + v * 3.05 }
 export function sliderWidth(v) { ribbonWidth = 0.15 + v * 0.75 }
 export function sliderHueShift(v) { hueShift = v }
 export function toggleAutoPalette(v) { autoPalette = v }
@@ -27,9 +28,9 @@ var phShimmer = 0
 
 export function beforeRender(delta) {
   var dt = min(delta / 1000, 0.1)
-  phUp = mod(phUp + dt * (0.14 * speed), 1)
-  phDown = mod(phDown - dt * (0.095 * speed), 1)
-  phShimmer = mod(phShimmer + dt * (0.04 * speed), 1)
+  phUp = mod(phUp + dt * (0.22 * speed), 1)
+  phDown = mod(phDown - dt * (0.15 * speed), 1)
+  phShimmer = mod(phShimmer + dt * (0.07 * speed), 1)
   if (autoPalette) paletteDrift = mod(paletteDrift + dt * 0.011, 1)
 }
 

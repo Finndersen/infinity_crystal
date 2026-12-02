@@ -64,9 +64,10 @@ Interior cavity: ~230 × 30 mm — meets the LED controller target (≥ 60 × 30
   - **3 short strips (60 cm each)** — run up the 3 shorter vertical seams of the lower half of the crystal (base → lower girdle vertices).
   - **3 long strips (106 cm each)** — run up the 3 taller vertical seams and continue up the 3 upper diamond ridges to meet at the apex tip.
 - **Pixelblaze mapping mode:** **Default 1D mode** (correct for parallel wiring, where all 6 strips share one logical address space). `pixelCount` should be set to match a **106 cm** long strip (~170 LEDs if 1:1 addressable, or matching the strip's IC/segment count).
-  - Normalized position `pct = index / pixelCount`:
-    - `0.00 → ~0.566` (`60 / 106`) illuminates **all 6 lower edges** simultaneously (full 6-fold hexagonal mirror symmetry).
-    - `~0.566 → 1.00` illuminates **the 3 upper diamond crown ridges** converging to a single jewel point at the apex (`1.0`).
+  - Normalized position `pct = index / pixelCount` (`pixelCount = 170` at 160 LED/m):
+    - `0.000 → 0.566` (`0–60 cm`, LEDs `0–95`) — all **6 lower vertical ribs** (3 short + 3 long).
+    - `0.566 → 0.708` (`60–75 cm`, LEDs `96–119`) — upper lower-body section of the **3 longer ribs** up to the top girdle vertices.
+    - `0.708 → 1.000` (`75–106 cm`, **last 31 cm ≈ 50 LEDs**, indices `120–169`, `CROWN = 75 / 106`) — the **3 upper diamond crown ridges** converging to the apex tip (`1.0`).
 - **Custom patterns:** Stored in `patterns/` (chill ambient + sound-reactive party packs tuned for this exact 6-parallel / 0.566 crown split topology).
 
 ## 5. Aesthetic

@@ -12,8 +12,9 @@ project by editing files and using the agent hook and scripts below.
 ## Every session: start here
 
 1. Read `PROJECT.md` — design intent, constraints, decisions, open questions.
-2. Read `model.js` — understand the current geometry and parameters.
-3. Check the runtime version:
+2. Read `AGENTS.md` — Pixelblaze deployment rules (do not push until user confirms) and LED pattern / remote UI development conventions.
+3. Read `model.js` — understand the current geometry and parameters.
+4. Check the runtime version:
    ```
    node /Users/finn.andersen/projects/cadabra/plugin/scripts/upgrade_runtime.mjs --dir . --check
    ```

@@ -11,7 +11,7 @@
     inside the 3-rib diamond crown (CROWN..1.0)!
 */
 
-var CROWN = 60 / 106 // ~0.566: exact boundary between 6-rib lower body & 3-rib diamond crown
+var CROWN = 75 / 106 // ~0.7075: top diamond crown = last 31cm (~50 LEDs, idx 120..169)
 
 export var frequencyData = array(32)
 export var energyAverage = 0
@@ -187,7 +187,7 @@ export function render(index) {
   // Subtle glowing pedestal ember that pulses on bass launches
   var baseGlow = (pct < 0.09) ? pow(1 - pct / 0.09, 2) * (0.08 + basePulse * 0.7) : 0
 
-  // Crown Tesla lightning arcs (strictly above CROWN = 60/106)
+  // Crown Tesla lightning arcs (strictly above CROWN = 75/106)
   var boltV = 0
   if (pct >= CROWN && boltFlash > 0.02) {
     var dist = abs(pct - boltCenter)

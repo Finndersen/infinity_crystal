@@ -95,34 +95,67 @@
     box-shadow: 0 0 10px rgba(56,232,255,0.5); cursor: pointer;
   }
 
-  .pl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lib-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .seg {
+    display: inline-flex; background: var(--card2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 3px; gap: 3px;
+  }
+  .seg-btn {
+    border: none; background: transparent; color: var(--muted); border-radius: 9px;
+    padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .seg-btn.active {
+    background: linear-gradient(135deg, rgba(255,46,166,0.28), rgba(56,232,255,0.22));
+    color: var(--text); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
+  }
+
+  .pl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
   .pl-card {
     position: relative; background: var(--card2); border: 1px solid var(--border);
-    border-radius: 14px; padding: 13px 12px; cursor: pointer; text-align: left;
-    transition: border-color 0.15s, transform 0.08s, box-shadow 0.15s;
+    border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left;
+    transition: border-color 0.15s, transform 0.08s, box-shadow 0.15s, background 0.15s;
   }
   .pl-card:active { transform: scale(0.98); }
-  .pl-card.active {
+  .pl-card.viewing {
+    border-color: rgba(255,46,166,0.75);
+    background: rgba(255,46,166,0.09);
+  }
+  .pl-card.playing {
     border-color: var(--cyan);
-    box-shadow: 0 0 0 1px rgba(56,232,255,0.35), 0 6px 20px rgba(56,232,255,0.14);
+    box-shadow: 0 0 0 1px rgba(56,232,255,0.30), 0 4px 16px rgba(56,232,255,0.12);
   }
-  .pl-name { font-size: 15px; font-weight: 700; margin: 0 0 3px; color: var(--text); padding-right: 22px; }
+  .pl-name { font-size: 14px; font-weight: 700; margin: 0 0 2px; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .pl-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 7px var(--cyan); flex-shrink: 0; }
   .pl-meta { font-size: 11px; color: var(--muted); }
-  .pl-edit {
-    position: absolute; top: 8px; right: 8px; width: 26px; height: 26px;
-    border-radius: 8px; border: none; background: rgba(255,255,255,0.06);
-    color: var(--muted); font-size: 13px; cursor: pointer;
+
+  .pl-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 11px; margin-bottom: 10px; border-radius: 12px;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
   }
+  .pl-bar-title { font-size: 14px; font-weight: 700; color: var(--text); }
+  .pl-bar-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .pl-bar-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+
+  .search-wrap { margin-bottom: 9px; }
+  .pat-search {
+    width: 100%; background: var(--card2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 11px; padding: 9px 12px; font-size: 13px;
+    outline: none;
+  }
+  .pat-search:focus { border-color: rgba(56,232,255,0.6); }
 
   .tabs { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; }
   .tab {
+    display: inline-flex; align-items: center; gap: 5px;
     border: 1px solid var(--border); background: var(--card2); color: var(--muted);
     border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600;
     cursor: pointer; white-space: nowrap;
   }
   .tab.active { color: var(--text); border-color: var(--magenta); background: rgba(255,46,166,0.18); }
 
-  .pat-list { display: grid; grid-template-columns: 1fr; gap: 6px; max-height: 360px; overflow-y: auto; }
+  .pat-list { display: grid; grid-template-columns: 1fr; gap: 6px; max-height: 400px; overflow-y: auto; }
   .pat-item {
     display: flex; flex-direction: column; gap: 6px;
     padding: 9px 11px; border-radius: 12px; background: var(--card2);
@@ -136,6 +169,12 @@
   }
   .pat-tag { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.07); color: var(--muted); flex-shrink: 0; }
   .pat-tags { display: inline-flex; gap: 5px; align-items: center; flex-shrink: 0; }
+  .sr-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 999px;
+    background: rgba(56,232,255,0.14); border: 1px solid rgba(56,232,255,0.35);
+    color: var(--cyan); flex-shrink: 0; vertical-align: middle;
+  }
   .e-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; }
   .e1 { background: rgba(138,146,178,0.18); color: #b5bddb; }
   .e2 { background: rgba(56,232,255,0.16); color: #5ef0ff; }
@@ -144,7 +183,8 @@
 
   .live-wrap { position: relative; margin: 10px 0 12px; border-radius: 10px; overflow: hidden; background: #07080e; border: 1px solid var(--border); }
   #liveStrip { display: block; width: 100%; height: 22px; }
-  .live-marks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); padding: 3px 8px 4px; background: rgba(0,0,0,0.35); }
+  .live-marks { position: relative; display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); padding: 3px 8px 4px; background: rgba(0,0,0,0.35); }
+  .live-mark-crown { position: absolute; left: 70.75%; transform: translateX(-50%); color: rgba(255,255,255,0.62); white-space: nowrap; }
   .prog-wrap { display: none; margin: -4px 0 12px; }
   .prog-wrap.show { display: block; }
   .prog-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
@@ -172,6 +212,10 @@
   .meter-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,0.28); pointer-events: none; }
   .tier-labels { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; font-size: 10px; color: var(--muted); text-align: center; margin-bottom: 8px; }
   .tier-labels span.on { color: var(--text); font-weight: 700; }
+  .av-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
+  .av-m { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; text-align: center; }
+  .av-m-k { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .av-m-v { font-size: 11px; font-weight: 700; color: var(--text); }
   .av-status { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
   .av-selects { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
   .av-selects label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
@@ -252,7 +296,7 @@
 
     <div class="live-wrap">
       <canvas id="liveStrip" width="340" height="22"></canvas>
-      <div class="live-marks"><span>Base</span><span>Girdle (60cm)</span><span>Apex (106cm)</span></div>
+      <div class="live-marks"><span>Base</span><span class="live-mark-crown">Crown (75cm)</span><span>Apex</span></div>
     </div>
 
     <div class="prog-wrap" id="progWrap">
@@ -280,15 +324,6 @@
     <div id="liveControls"></div>
   </div>
 
-  <!-- Multi-Playlist Deck -->
-  <div class="card">
-    <div class="label">
-      <span>Playlists</span>
-      <button class="btn btn-sm" id="btnNewPl">+ New</button>
-    </div>
-    <div class="pl-grid" id="plGrid"></div>
-  </div>
-
   <!-- Auto-Vibe (4-Tier Energy DJ) -->
   <div class="card">
     <div class="av-head">
@@ -312,6 +347,12 @@
         <span data-t="2">2 Lounge</span>
         <span data-t="3">3 Upbeat</span>
         <span data-t="4">4 Peak</span>
+      </div>
+      <div class="av-metrics">
+        <div class="av-m"><div class="av-m-k">Beat</div><div class="av-m-v" id="avMBeat">—</div></div>
+        <div class="av-m"><div class="av-m-k">Flux</div><div class="av-m-v" id="avMFlux">—</div></div>
+        <div class="av-m"><div class="av-m-k">Bright</div><div class="av-m-v" id="avMBright">—</div></div>
+        <div class="av-m"><div class="av-m-k">Level</div><div class="av-m-v" id="avMVol">—</div></div>
       </div>
       <div class="av-status" id="avStatus">Listening to Pixelblaze Sensor Board…</div>
       <div class="av-selects">
@@ -352,19 +393,38 @@
     </div>
   </div>
 
-  <!-- Quick-Launch Patterns -->
+  <!-- Unified Playlists & All Patterns Library -->
   <div class="card">
-    <div class="label">
-      <span>Quick Launch</span>
-      <span id="patCount"></span>
+    <div class="lib-head">
+      <div class="seg" id="libSeg">
+        <button class="seg-btn active" data-mode="playlists">Playlists</button>
+        <button class="seg-btn" data-mode="library">All Patterns</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span id="patCount" style="font-size:11px;color:var(--muted);font-weight:600"></span>
+        <button class="btn btn-sm" id="btnNewPl">+ New</button>
+      </div>
     </div>
-    <div class="tabs" id="patTabs">
-      <button class="tab active" data-filter="playlist" id="tabPlaylist">In Playlist</button>
-      <button class="tab" data-filter="all">All</button>
-      <button class="tab" data-filter="chill">Custom Chill</button>
-      <button class="tab" data-filter="sound">Custom Sound</button>
-      <button class="tab" data-filter="preset">Presets</button>
+
+    <!-- Playlists Mode Header -->
+    <div id="plSection">
+      <div class="pl-grid" id="plGrid"></div>
+      <div class="pl-bar" id="plBar"></div>
     </div>
+
+    <!-- All Patterns Mode Controls -->
+    <div id="libSection" style="display:none">
+      <div class="search-wrap">
+        <input class="pat-search" id="patSearch" type="search" placeholder="Search patterns…" autocomplete="off">
+      </div>
+      <div class="tabs" id="patTabs">
+        <button class="tab active" data-filter="all">All</button>
+        <button class="tab" data-filter="sound">Sound-Reactive</button>
+        <button class="tab" data-filter="chill">Ambient</button>
+        <button class="tab" data-filter="preset">Presets</button>
+      </div>
+    </div>
+
     <div class="pat-list" id="patList"></div>
   </div>
 </div>
@@ -419,18 +479,18 @@
     { id: "fD8aPb27j4m47PdJg", name: "Crystal - Prism Sparks", cat: "chill", e: 2 },
     { id: "LAnnBiQLiNX8QmPNy", name: "Crystal - Fireworks", cat: "chill", e: 2 },
     // Custom Sound (Tiers 2-4)
-    { id: "fHKvcCzXgCPHAtZqF", name: "Crystal Sound - Ambient Bursts", cat: "sound", e: 2 },
-    { id: "Sx3GKEEwkpTdfrjAR", name: "Crystal Sound - Spectrum Spire", cat: "sound", e: 3 },
-    { id: "hbYk8SfBoCWMkm4B6", name: "Crystal Sound - Spectral Ripples", cat: "sound", e: 3 },
-    { id: "abD4xHabGZPCF4GeY", name: "Crystal Sound - Frequency Fountain", cat: "sound", e: 3 },
-    { id: "vkQqtXW8A6A7KAruY", name: "Crystal Sound - Quartz Supernova", cat: "sound", e: 3 },
-    { id: "ybaDCt3w7uaB2hsBn", name: "Crystal Sound - Drop Stacker", cat: "sound", e: 3 },
-    { id: "G46C46EKXRfZJMPTi", name: "Crystal Sound - Crown Reactor", cat: "sound", e: 4 },
-    { id: "q9xD8TdNBN2ifbzqN", name: "Crystal Sound - Dichroic Cathedral", cat: "sound", e: 4 },
-    { id: "j2T5SxxvM7AAArN2A", name: "Crystal Sound - Chaos Dust", cat: "sound", e: 4 },
-    { id: "wLcigEuZvtQSBn7jv", name: "Crystal Sound - Railgun", cat: "sound", e: 4 },
-    { id: "DNbCEwScGHy6iqfY8", name: "Crystal Sound - Bass Swarm", cat: "sound", e: 4 },
-    { id: "6ChKWfX6cpCPPMf4K", name: "Crystal Sound - Kinetic Sparks", cat: "sound", e: 4 },
+    { id: "fHKvcCzXgCPHAtZqF", name: "Crystal Sound - Ambient Bursts", cat: "sound", e: 2, sr: true },
+    { id: "Sx3GKEEwkpTdfrjAR", name: "Crystal Sound - Spectrum Spire", cat: "sound", e: 3, sr: true },
+    { id: "hbYk8SfBoCWMkm4B6", name: "Crystal Sound - Spectral Ripples", cat: "sound", e: 3, sr: true },
+    { id: "abD4xHabGZPCF4GeY", name: "Crystal Sound - Frequency Fountain", cat: "sound", e: 3, sr: true },
+    { id: "vkQqtXW8A6A7KAruY", name: "Crystal Sound - Quartz Supernova", cat: "sound", e: 3, sr: true },
+    { id: "ybaDCt3w7uaB2hsBn", name: "Crystal Sound - Drop Stacker", cat: "sound", e: 3, sr: true },
+    { id: "G46C46EKXRfZJMPTi", name: "Crystal Sound - Crown Reactor", cat: "sound", e: 4, sr: true },
+    { id: "q9xD8TdNBN2ifbzqN", name: "Crystal Sound - Dichroic Cathedral", cat: "sound", e: 4, sr: true },
+    { id: "j2T5SxxvM7AAArN2A", name: "Crystal Sound - Chaos Dust", cat: "sound", e: 4, sr: true },
+    { id: "wLcigEuZvtQSBn7jv", name: "Crystal Sound - Railgun", cat: "sound", e: 4, sr: true },
+    { id: "DNbCEwScGHy6iqfY8", name: "Crystal Sound - Bass Swarm", cat: "sound", e: 4, sr: true },
+    { id: "6ChKWfX6cpCPPMf4K", name: "Crystal Sound - Kinetic Sparks", cat: "sound", e: 4, sr: true },
     // Favorite Presets
     { id: "7XT2JNLkLaXc3erFX", name: "slow color shift", cat: "preset", e: 1 },
     { id: "wDn9FrZh8zZfKweL4", name: "rainbow melt", cat: "preset", e: 2 },
@@ -441,9 +501,8 @@
     { id: "FaJD9BrFGvxoSQ2Rg", name: "sparks center", cat: "preset", e: 2 },
     { id: "ro9Gei457fBoxop9Y", name: "xorcery 2D/3D", cat: "preset", e: 3 },
     { id: "6tZ3ig9CKQZST3K7Z", name: "Stacker", cat: "preset", e: 3 },
-    { id: "RFQ83888m35aJfJMZ", name: "sound - rays", cat: "preset", e: 3 },
-    { id: "uSDprvKsfmKv722Pw", name: "sound - pew-pew-pew!", cat: "preset", e: 4 },
-    { id: "tEu6S5RBBFnKxMjBK", name: "sound - Starburst 2", cat: "preset", e: 4 },
+    { id: "RFQ83888m35aJfJMZ", name: "sound - rays", cat: "preset", e: 3, sr: true },
+    { id: "tEu6S5RBBFnKxMjBK", name: "sound - Starburst 2", cat: "preset", e: 4, sr: true },
   ];
 
   const DEFAULT_PLAYLISTS = [
@@ -460,7 +519,7 @@
     {
       id: "party", name: "Party / Sound", ms: 45000,
       items: [
-        "q9xD8TdNBN2ifbzqN","uSDprvKsfmKv722Pw","vkQqtXW8A6A7KAruY","tEu6S5RBBFnKxMjBK",
+        "q9xD8TdNBN2ifbzqN","vkQqtXW8A6A7KAruY","tEu6S5RBBFnKxMjBK",
         "wLcigEuZvtQSBn7jv","RFQ83888m35aJfJMZ","DNbCEwScGHy6iqfY8","6tZ3ig9CKQZST3K7Z",
         "ybaDCt3w7uaB2hsBn","abD4xHabGZPCF4GeY","6ChKWfX6cpCPPMf4K","Sx3GKEEwkpTdfrjAR",
         "fHKvcCzXgCPHAtZqF","hbYk8SfBoCWMkm4B6","j2T5SxxvM7AAArN2A","G46C46EKXRfZJMPTi"
@@ -485,6 +544,10 @@
 
   let playlists = loadPlaylists();
   let activePlId = localStorage.getItem(ACTIVE_PL_KEY) || "";
+  let selectedPlId = activePlId || (playlists[0] ? playlists[0].id : "");
+  let libMode = "playlists"; // "playlists" | "library"
+  let libFilter = "all";     // "all" | "sound" | "chill" | "preset"
+  let searchQuery = "";
   let patterns = [...SEED_PATTERNS];
   let patById = Object.fromEntries(patterns.map(p => [p.id, p]));
   let activeId = "";
@@ -492,7 +555,6 @@
   let sequencerMode = 0;
   let brightness = 0.2;
   let lastOnBrightness = 0.25;
-  let currentFilter = "playlist";
   let livePlaylistItems = [];
   let plTotalMs = 0;
   let plRemMs = 0;
@@ -507,8 +569,15 @@
   })();
   let avPollTimer = null;
   let avVibeScore = 0;      // asymmetric fast-attack (~3s) / smooth-release (~12s) vibe score
-  let avInstPrev = 0;       // previous sample for punch/variance detection
-  let avPunch = 0;          // smoothed beat/dynamic punchiness
+  let avInstPrev = 0;       // fallback punch detection when frequencyData isn't exported
+  let avPunch = 0;
+  let avBassAvg = 0.002;    // rolling bass baseline for scale-free kick detection
+  let avBeatTimes = [];     // recent kick timestamps (8s window) for beat density
+  let avLastBeatAt = 0;
+  let avPrevBins = null;    // previous 32 FFT bins for spectral flux
+  let avFlux = 0;           // smoothed normalized spectral flux (dynamism)
+  let avBright = 0;         // smoothed treble/upper-mid brightness ratio
+  let avLastSampleAt = 0;
   let avElapsed = 0;        // seconds on current pattern
   let avTargetTier = 2;
   let avRecentIds = [];     // avoid repeating recently played patterns
@@ -565,9 +634,17 @@
         liveCtx.fillRect(i * step, 0, Math.ceil(step), h);
       }
     }
-    // Subtle girdle marker at 60/106 (~56.6%)
-    liveCtx.fillStyle = "rgba(255,255,255,0.28)";
-    liveCtx.fillRect(Math.round(w * (60 / 106)), 0, 1, h);
+    // Dashed crown marker at 75/106 (~70.75%, last 31cm = 50 LEDs)
+    const cx = Math.round(w * (75 / 106)) + 0.5;
+    liveCtx.save();
+    liveCtx.strokeStyle = "rgba(255,255,255,0.45)";
+    liveCtx.lineWidth = 1;
+    liveCtx.setLineDash([3, 2]);
+    liveCtx.beginPath();
+    liveCtx.moveTo(cx, 0);
+    liveCtx.lineTo(cx, h);
+    liveCtx.stroke();
+    liveCtx.restore();
   }
 
   function pumpThumbQueue() {
@@ -713,15 +790,19 @@
         if (brightness > 0.01) lastOnBrightness = brightness;
         updateBrightnessUI();
       }
-      if (msg.sequencerMode !== undefined) sequencerMode = msg.sequencerMode;
+      if (msg.sequencerMode !== undefined) {
+        sequencerMode = msg.sequencerMode;
+        renderPlaylists();
+      }
       if (msg.runSequencer !== undefined) {
         runSequencer = !!msg.runSequencer;
         updateTransportUI();
       }
       if (msg.activeProgram) {
         activeId = msg.activeProgram.activeProgramId || activeId;
-        const name = msg.activeProgram.name || (patById[activeId] && patById[activeId].name) || activeId;
-        $("nowTitle").textContent = name;
+        const pObj = patById[activeId];
+        const name = msg.activeProgram.name || (pObj && pObj.name) || activeId;
+        $("nowTitle").innerHTML = (isSoundReactive(pObj || { name }) ? SR_SVG + " " : "") + name;
         renderLiveControls(msg.activeProgram.controls || {});
         updateTransportUI();
         renderPatternList();
@@ -730,7 +811,7 @@
         }
       }
       if (msg.playlist && msg.playlist.items) {
-        livePlaylistItems = msg.playlist.items.map(it => it.id);
+        livePlaylistItems = msg.playlist.items.map(it => it.id).filter(id => patById[id]);
         plTotalMs = msg.playlist.ms || (msg.playlist.items[msg.playlist.position || 0]?.ms) || 0;
         plRemMs = (typeof msg.playlist.remainingMs === "number") ? msg.playlist.remainingMs : plTotalMs;
         plSyncAt = Date.now();
@@ -768,6 +849,14 @@
       const liveById = Object.fromEntries(merged.map(p => [p.id, p]));
       patterns = SEED_PATTERNS.filter(p => liveById[p.id]).map(p => ({ ...p, name: liveById[p.id].name })).concat(extras);
       patById = Object.fromEntries(patterns.map(p => [p.id, p]));
+      // Prune any deleted/missing pattern IDs from saved playlists so they don't show as raw IDs
+      let pruned = false;
+      playlists.forEach(pl => {
+        const clean = pl.items.filter(id => patById[id]);
+        if (clean.length !== pl.items.length) { pl.items = clean; pruned = true; }
+      });
+      if (pruned) { savePlaylists(); renderPlaylists(); }
+      livePlaylistItems = livePlaylistItems.filter(id => patById[id]);
       renderPatternList();
     }
   }
@@ -876,70 +965,106 @@
     });
   }
 
-  function activatePlaylist(pl) {
-    const items = pl.items.map(id => ({ id, ms: pl.ms }));
+  function fmtDur(ms) {
+    const sec = Math.round((ms || 60000) / 1000);
+    return sec >= 60 ? (sec % 60 === 0 ? (sec / 60) + "m" : (sec / 60).toFixed(1) + "m") : sec + "s";
+  }
+
+  function activatePlaylist(pl, startIdx = 0) {
+    const validIds = pl.items.filter(id => patById[id]);
+    const items = validIds.map(id => ({ id, ms: pl.ms }));
     if (!items.length) { toast("Playlist is empty"); return; }
-    if (!send({ playlist: { id: "_defaultplaylist_", items }, save: true })) return;
+    const idx = Math.max(0, Math.min(startIdx, items.length - 1));
+    if (!send({ playlist: { id: "_defaultplaylist_", items, position: idx }, save: true })) return;
     setTimeout(() => send({ sequencerMode: 2, runSequencer: true }), 120);
-    setTimeout(() => send({ activeProgramId: items[0].id }), 240);
+    setTimeout(() => send({ activeProgramId: items[idx].id }), 240);
     setTimeout(() => send({ getPlaylist: "_defaultplaylist_" }), 420);
     activePlId = pl.id;
-    livePlaylistItems = [...pl.items];
+    selectedPlId = pl.id;
+    livePlaylistItems = [...validIds];
     localStorage.setItem(ACTIVE_PL_KEY, pl.id);
-    // Switch Quick Launch to "In Playlist" so you immediately see & pick from its tracks
-    currentFilter = "playlist";
-    $("patTabs").querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.filter === "playlist"));
     renderPlaylists();
     renderPatternList();
-    toast("Loaded: " + pl.name);
+    toast(idx > 0 ? `Playing: ${patById[items[idx].id]?.name || pl.name}` : `Playing playlist: ${pl.name}`);
   }
 
   function renderPlaylists() {
+    if (!playlists.some(p => p.id === selectedPlId) && playlists.length) {
+      selectedPlId = playlists[0].id;
+    }
     $("plGrid").innerHTML = playlists.map(pl => {
-      const sec = Math.round(pl.ms / 1000);
-      const dur = sec >= 60 ? (sec / 60) + "m" : sec + "s";
+      const isPlaying = (pl.id === activePlId && sequencerMode === 2);
+      const isViewing = (pl.id === selectedPlId);
+      const cls = isPlaying ? "playing" : (isViewing ? "viewing" : "");
       return `
-        <div class="pl-card ${pl.id === activePlId ? "active" : ""}" data-pl="${pl.id}">
-          <button class="pl-edit" data-edit="${pl.id}" title="Edit playlist">✎</button>
-          <div class="pl-name">${pl.name}</div>
-          <div class="pl-meta">${pl.items.length} patterns • ${dur}</div>
+        <div class="pl-card ${cls}" data-pl="${pl.id}">
+          <div class="pl-name">${isPlaying ? `<span class="pl-live-dot" title="Active on crystal"></span>` : ""}${pl.name}</div>
+          <div class="pl-meta">${pl.items.length} patterns • ${fmtDur(pl.ms)}</div>
         </div>`;
     }).join("");
 
     $("plGrid").querySelectorAll(".pl-card").forEach(card => {
-      card.addEventListener("click", (e) => {
-        if (e.target.dataset.edit) return;
-        const pl = playlists.find(p => p.id === card.dataset.pl);
-        if (pl) activatePlaylist(pl);
+      card.addEventListener("click", () => {
+        selectedPlId = card.dataset.pl;
+        renderPlaylists();
+        renderPatternList();
       });
     });
-    $("plGrid").querySelectorAll(".pl-edit").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openModal(btn.dataset.edit);
-      });
-    });
+
+    const pl = playlists.find(p => p.id === selectedPlId);
+    const bar = $("plBar");
+    if (!pl) {
+      bar.style.display = "none";
+      return;
+    }
+    bar.style.display = "flex";
+    const isPlaying = (pl.id === activePlId && sequencerMode === 2);
+    bar.innerHTML = `
+      <div>
+        <div class="pl-bar-title">${pl.name}</div>
+        <div class="pl-bar-sub">${pl.items.length} patterns • ${fmtDur(pl.ms)} per pattern</div>
+      </div>
+      <div class="pl-bar-actions">
+        <button class="btn btn-sm" id="btnBarEdit" title="Edit playlist">✎ Edit</button>
+        <button class="btn btn-sm ${isPlaying ? "" : "primary"}" id="btnBarPlay">${isPlaying ? "● Playing" : "▶ Play"}</button>
+      </div>`;
+    $("btnBarEdit").addEventListener("click", () => openModal(pl.id));
+    $("btnBarPlay").addEventListener("click", () => activatePlaylist(pl, 0));
+  }
+
+  const SR_SVG = `<span class="sr-icon" title="Sound-reactive"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="6" width="2.2" height="4" rx="1"/><rect x="5" y="2.5" width="2.2" height="11" rx="1"/><rect x="9" y="4.5" width="2.2" height="7" rx="1"/><rect x="13" y="1" width="2.2" height="14" rx="1"/></svg></span>`;
+  function isSoundReactive(p) {
+    if (!p) return false;
+    return !!(p.sr || p.cat === "sound" || /\b(sound|music|audio|spectro|spectrum)\b/i.test(p.name || ""));
   }
 
   function renderPatternList() {
-    const activePl = playlists.find(p => p.id === activePlId);
-    const plIds = livePlaylistItems.length ? livePlaylistItems : (activePl ? activePl.items : []);
-    const tabPl = $("tabPlaylist");
-    if (tabPl) tabPl.textContent = (activePl ? activePl.name : "In Playlist") + (plIds.length ? ` (${plIds.length})` : "");
+    const isPl = (libMode === "playlists");
+    $("plSection").style.display = isPl ? "block" : "none";
+    $("libSection").style.display = isPl ? "none" : "block";
+    $("btnNewPl").style.display = isPl ? "inline-flex" : "none";
 
     let list;
-    if (currentFilter === "playlist") {
-      list = plIds.map((id, idx) => {
-        const p = patById[id] || { id, name: id, cat: "preset" };
-        return { ...p, plPos: idx };
-      });
+    let viewingPl = null;
+    if (isPl) {
+      viewingPl = playlists.find(p => p.id === selectedPlId) || playlists[0] || null;
+      const plIds = viewingPl ? viewingPl.items.filter(id => patById[id]) : [];
+      list = plIds.map((id, idx) => ({ ...patById[id], plPos: idx }));
+      $("patCount").textContent = "";
     } else {
-      list = patterns.filter(p => currentFilter === "all" || p.cat === currentFilter);
+      const q = searchQuery.trim().toLowerCase();
+      list = patterns.filter(p => {
+        if (libFilter === "sound" && !isSoundReactive(p)) return false;
+        if (libFilter === "chill" && (p.cat !== "chill" || isSoundReactive(p))) return false;
+        if (libFilter === "preset" && p.cat !== "preset") return false;
+        if (q && !(p.name || "").toLowerCase().includes(q)) return false;
+        return true;
+      });
+      $("patCount").textContent = list.length + " patterns";
     }
 
-    $("patCount").textContent = list.length + " patterns";
-    if (!list.length && currentFilter === "playlist") {
-      $("patList").innerHTML = `<div style="color:var(--muted);font-size:13px;padding:10px 4px">Tap a playlist above to view its patterns here.</div>`;
+    if (!list.length) {
+      $("patList").innerHTML = `<div style="color:var(--muted);font-size:13px;padding:10px 4px">${isPl ? "This playlist has no patterns yet. Tap Edit to add some." : "No matching patterns."}</div>`;
       return;
     }
 
@@ -948,8 +1073,8 @@
         <div class="pat-row-top">
           <span>${p.plPos !== undefined ? `<span style="color:var(--muted);margin-right:8px;font-size:12px">${i + 1}.</span>` : ""}${p.name}</span>
           <span class="pat-tags">
+            ${isSoundReactive(p) ? SR_SVG : ""}
             ${p.e ? `<span class="e-badge e${p.e}">E${p.e}</span>` : ""}
-            <span class="pat-tag">${p.cat}</span>
           </span>
         </div>
         <canvas class="pat-thumb" width="240" height="18" data-thumb="${p.id}"></canvas>
@@ -961,11 +1086,19 @@
       el.addEventListener("click", () => {
         const id = el.dataset.id;
         const pos = el.dataset.pos;
-        if (pos !== "" && sequencerMode === 2) {
-          send({ playlist: { id: "_defaultplaylist_", position: parseInt(pos, 10) } });
+        if (isPl && viewingPl) {
+          const idx = parseInt(pos, 10) || 0;
+          if (viewingPl.id === activePlId && sequencerMode === 2) {
+            send({ playlist: { id: "_defaultplaylist_", position: idx } });
+            send({ activeProgramId: id });
+            toast("Playing: " + (patById[id]?.name || "Pattern"));
+          } else {
+            activatePlaylist(viewingPl, idx);
+          }
+        } else {
+          send({ activeProgramId: id });
+          toast("Playing: " + (patById[id]?.name || "Pattern"));
         }
-        send({ activeProgramId: id });
-        toast("Playing: " + (patById[id]?.name || "Pattern"));
       });
     });
   }
@@ -1002,12 +1135,15 @@
 
     if (editingPlId) {
       const pl = playlists.find(p => p.id === editingPlId);
-      if (pl) { pl.name = name; pl.ms = ms; pl.items = items; }
+      if (pl) { pl.name = name; pl.ms = ms; pl.items = items; selectedPlId = pl.id; }
     } else {
-      playlists.push({ id: "pl_" + Date.now(), name, ms, items });
+      const newId = "pl_" + Date.now();
+      playlists.push({ id: newId, name, ms, items });
+      selectedPlId = newId;
     }
     savePlaylists();
     renderPlaylists();
+    renderPatternList();
     closeModal();
     toast("Saved playlist: " + name);
   });
@@ -1015,8 +1151,11 @@
   $("btnModalDelete").addEventListener("click", () => {
     if (!editingPlId) return;
     playlists = playlists.filter(p => p.id !== editingPlId);
+    if (selectedPlId === editingPlId) selectedPlId = playlists[0] ? playlists[0].id : "";
+    if (activePlId === editingPlId) activePlId = "";
     savePlaylists();
     renderPlaylists();
+    renderPatternList();
     closeModal();
     toast("Playlist deleted");
   });
@@ -1071,11 +1210,25 @@
     send({ brightness, save: true });
   });
 
+  $("libSeg").querySelectorAll(".seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      $("libSeg").querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      libMode = btn.dataset.mode;
+      renderPatternList();
+    });
+  });
+
+  $("patSearch").addEventListener("input", (e) => {
+    searchQuery = e.target.value || "";
+    renderPatternList();
+  });
+
   $("patTabs").querySelectorAll(".tab").forEach(tab => {
     tab.addEventListener("click", () => {
       $("patTabs").querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
       tab.classList.add("active");
-      currentFilter = tab.dataset.filter;
+      libFilter = tab.dataset.filter;
       renderPatternList();
     });
   });
@@ -1101,9 +1254,11 @@
     if (!av.enabled) return;
     // Pause Pixelblaze's own timer so Auto-Vibe DJ controls smooth tier transitions cleanly
     if (ws && ws.readyState === 1) ws.send(JSON.stringify({ runSequencer: false }));
+    avLastSampleAt = Date.now();
+    // Poll at 4 Hz (250ms) so we can measure beat density, spectral flux, and treble crispness
     avPollTimer = setInterval(() => {
       if (ws && ws.readyState === 1) ws.send(JSON.stringify({ getVars: true }));
-    }, 1000);
+    }, 250);
   }
 
   function pickPatternForTier(tier) {
@@ -1126,18 +1281,81 @@
       return;
     }
 
-    // Scale raw Sensor Board energyAverage with user sensitivity bias
-    const scale = 0.045 * Math.pow(0.18, av.bias);
-    const inst = Math.max(0, Math.min(1, Math.sqrt(Math.max(0, vars.energyAverage - 0.0002) / scale)));
-    const delta = Math.abs(inst - avInstPrev);
-    avInstPrev = inst;
-    avPunch = avPunch * 0.72 + Math.min(1, delta * 3.5) * 0.28;
+    const now = Date.now();
+    const dt = Math.min(1.5, Math.max(0.08, (now - (avLastSampleAt || now)) / 1000));
+    avLastSampleAt = now;
+
+    // 1. Volume / room level (also acts as a soft silence gate so noise doesn't trigger in quiet rooms)
+    const cleanEng = Math.max(0, vars.energyAverage - 0.00025);
+    const volScale = 0.045 * Math.pow(0.18, av.bias);
+    const volScore = Math.max(0, Math.min(1, Math.sqrt(cleanEng / volScale)));
+    const audioGate = Math.min(1, cleanEng / 0.0012);
+
+    let beatScore = 0, fluxScore = 0, brightScore = 0, rawCombined = 0;
+    const bins = Array.isArray(vars.frequencyData) && vars.frequencyData.length >= 32 ? vars.frequencyData : null;
+
+    if (bins) {
+      let bassSum = 0, highSum = 0, totalSpec = 0, posFlux = 0;
+      for (let b = 0; b < 32; b++) {
+        const v = Math.max(0, (bins[b] || 0) - 0.00018);
+        totalSpec += v;
+        if (b < 5) bassSum += v;
+        if (b >= 12) highSum += v;
+        if (avPrevBins) posFlux += Math.max(0, v - avPrevBins[b]);
+      }
+      if (!avPrevBins) avPrevBins = new Array(32).fill(0);
+      for (let b = 0; b < 32; b++) avPrevBins[b] = Math.max(0, (bins[b] || 0) - 0.00018);
+
+      // 2. Scale-free beat / kick density (tempo & groove activity, works at low OR high volume)
+      const bassRatio = bassSum / Math.max(avBassAvg, 0.0006);
+      avBassAvg = avBassAvg * (1 - Math.min(0.25, dt * 1.4)) + Math.max(bassSum, 0.0003) * Math.min(0.25, dt * 1.4);
+      if (audioGate > 0.22 && bassRatio > 1.30 && (now - avLastBeatAt) > 250) {
+        avBeatTimes.push(now);
+        avLastBeatAt = now;
+      }
+      const cutoff = now - 8000;
+      while (avBeatTimes.length && avBeatTimes[0] < cutoff) avBeatTimes.shift();
+      beatScore = Math.min(1, (avBeatTimes.length / 8) / 1.85);
+
+      // 3. Scale-free spectral flux (musical dynamism / rhythmic change vs static drone)
+      const instFlux = totalSpec > 0.0008 ? Math.min(1, (posFlux / totalSpec) * 1.85) : 0;
+      const fluxA = Math.min(0.4, dt * 1.8);
+      avFlux = avFlux * (1 - fluxA) + instFlux * fluxA;
+      fluxScore = Math.min(1, avFlux);
+
+      // 4. Scale-free brightness / treble crispness (hi-hats, percussion, bright synths vs warm pads)
+      const instBright = totalSpec > 0.0008 ? Math.min(1, (highSum / totalSpec) * 2.6) : 0;
+      const brA = Math.min(0.35, dt * 1.5);
+      avBright = avBright * (1 - brA) + instBright * brA;
+      brightScore = Math.min(1, avBright);
+
+      // Weighted musical score: 34% Beat Density + 26% Spectral Flux + 18% Brightness + 22% Volume
+      rawCombined = audioGate * Math.min(1, beatScore * 0.34 + fluxScore * 0.26 + brightScore * 0.18 + volScore * 0.22);
+
+      $("avMBeat").textContent = Math.round(beatScore * 100) + "%";
+      $("avMFlux").textContent = Math.round(fluxScore * 100) + "%";
+      $("avMBright").textContent = Math.round(brightScore * 100) + "%";
+      $("avMVol").textContent = Math.round(volScore * 100) + "%";
+    } else {
+      // Fallback when active preset doesn't export frequencyData
+      const delta = Math.abs(volScore - avInstPrev);
+      avInstPrev = volScore;
+      avPunch = avPunch * 0.72 + Math.min(1, delta * 3.5) * 0.28;
+      rawCombined = Math.min(1, volScore * 0.72 + avPunch * 0.28);
+      $("avMBeat").textContent = "—";
+      $("avMFlux").textContent = Math.round(avPunch * 100) + "%";
+      $("avMBright").textContent = "—";
+      $("avMVol").textContent = Math.round(volScore * 100) + "%";
+    }
+
+    // Apply user's sensitivity bias curve smoothly
+    const biasExp = 1.35 - (av.bias ?? 0.5) * 0.70;
+    const inst = rawCombined > 0 ? Math.min(1, Math.pow(rawCombined, biasExp)) : 0;
 
     // Asymmetric Attack / Release envelope:
-    // Fast rise (~3s) when energy climbs; smooth fall (~12s) so brief breakdowns don't drop out
-    const combined = Math.min(1, inst * 0.76 + avPunch * 0.24);
-    const alpha = (combined > avVibeScore) ? 0.38 : 0.12;
-    avVibeScore = avVibeScore * (1 - alpha) + combined * alpha;
+    // Fast rise (~3s) when musical energy climbs; smooth fall (~12s) so brief breakdowns don't drop out
+    const alpha = (inst > avVibeScore) ? (1 - Math.exp(-dt / 2.8)) : (1 - Math.exp(-dt / 12.0));
+    avVibeScore = avVibeScore * (1 - alpha) + inst * alpha;
 
     // Map 0..1 Vibe Score -> Target Tier (1..4), respecting scope (Full 1-4 vs Party 2-4)
     let targetTier = avVibeScore < 0.25 ? 1 : (avVibeScore < 0.50 ? 2 : (avVibeScore < 0.75 ? 3 : 4));
@@ -1154,7 +1372,7 @@
 
     const curPat = patById[activeId];
     const curTier = (curPat && curPat.e) ? curPat.e : 2;
-    avElapsed++;
+    avElapsed += dt;
 
     const cooldown = av.cooldown || 15;
     const duration = av.duration || 90;
@@ -1174,10 +1392,10 @@
         toast(`Auto-Vibe E${targetTier}: ${next.name}`);
       }
     } else if (tierChanged) {
-      const remCD = Math.max(0, cooldown - avElapsed);
+      const remCD = Math.max(0, Math.ceil(cooldown - avElapsed));
       $("avStatus").textContent = `Vibe shifted (E${curTier} → E${targetTier}) — switching in ${remCD}s`;
     } else {
-      const rem = Math.max(0, duration - avElapsed);
+      const rem = Math.max(0, Math.ceil(duration - avElapsed));
       $("avStatus").textContent = `Matched E${curTier} (${TIER_NAMES[curTier]}) • Next rotation in ${rem}s`;
     }
   }

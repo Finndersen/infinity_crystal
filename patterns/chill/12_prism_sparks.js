@@ -9,6 +9,7 @@
 */
 
 export var energyAverage = 0 // exposed for Auto-Vibe live room sound monitoring
+export var frequencyData = array(32)
 
 var speed = 0.55
 var trail = 0.55
