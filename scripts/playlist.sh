@@ -15,7 +15,6 @@ case "$MODE" in
       "pxH7PgGxoM7WPrFWs:${MS}" \
       "KefDiwatDTDmEfHh3:${MS}" \
       "D2xuondCcLLi2jvMr:${MS}" \
-      "SgALwZKS3iD6S9x6B:${MS}" \
       "ro9Gei457fBoxop9Y:${MS}" \
       "88HhfactHAxTuT69r:${MS}" \
       "aE5YEvSnbXWsu5ob2:${MS}" \
@@ -70,7 +69,6 @@ case "$MODE" in
       "wLcigEuZvtQSBn7jv:${MS}" \
       "D2xuondCcLLi2jvMr:${MS}" \
       "RFQ83888m35aJfJMZ:${MS}" \
-      "SgALwZKS3iD6S9x6B:${MS}" \
       "DNbCEwScGHy6iqfY8:${MS}" \
       "ro9Gei457fBoxop9Y:${MS}" \
       "6tZ3ig9CKQZST3K7Z:${MS}" \
