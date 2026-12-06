@@ -24,7 +24,7 @@ crystal panels and the 3D-printed base are regenerated live — then export fabr
 
 | Part | Parameters |
 |---|---|
-| **Crystal** | Total height, bottom:top ratio, girdle (widest) width, bottom width, facet depth, diamond or triangle faceting, 4/6/8 sides, acrylic sheet thickness |
+| **Crystal** | Total height, bottom:top ratio, girdle (widest) width, bottom width, facet depth, diamond or triangle faceting, 4/6/8 sides, acrylic sheet thickness, bottom-cap edge clearance and wiring-hole diameter |
 | **Base** | Height, wall thickness, collar height, ledge depth/width/thickness, flare, socket clearance, rib thickness, print material |
 
 The sidebar also shows live metrics: panel sizes, total LED strip length, sheet area, an acrylic
@@ -38,7 +38,7 @@ base cavity.
 
 | Part | Formats | Use |
 |---|---|---|
-| Crystal | **DXF** (one per unique panel, zipped, with cut list), SVG layout, STL | Laser cutting |
+| Crystal | **DXF** (one per unique panel, zipped, with cut list; includes the cap's wiring hole), SVG layout, STL | Laser cutting |
 | Base | **STL**, STEP | 3D printing / further CAD work |
 
 Pre-exported files for the as-built design are in [`exports/`](exports/):

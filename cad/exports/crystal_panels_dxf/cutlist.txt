@@ -5,4 +5,5 @@ Crystal
 PA:  qty 3   (345 x 280 mm)  top crown panels             -> panel_PA_x3.dxf
 PB:  qty 6   (665 x 159 mm)  lower body panels            -> 3x panel_PB_x3.dxf + 3x panel_PB_mirrored_x3.dxf
                                                              (mirror image so the film side ends up facing the same way on all six)
-PC:  qty 1   (174 x 163 mm)  bottom cap panel             -> panel_PC_x1.dxf
+PC:  qty 1   (173 x 162 mm)  bottom cap panel             -> panel_PC_x1.dxf
+                                                             (0.5 mm edge clearance, Ø20 mm centre hole for the LED leads)

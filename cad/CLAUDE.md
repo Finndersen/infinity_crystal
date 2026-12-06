@@ -72,6 +72,9 @@ project by editing files and using the agent hook and scripts below.
   re-export and keep `exports/crystal_panels_dxf/` consistent: the runtime emits one `PB`
   DXF, the mirrored copy (`panel_PB_mirrored_x3.dxf`) is made by mirroring it, and
   `cutlist.txt` is hand-maintained.
+- **Panel holes** — the bottom cap's wiring hole uses `face.holes` (runtime ≥ 2.5.0), which the
+  DXF/SVG exports and cut list cut as circles. Regenerate the panel DXFs headlessly with
+  `window.__app.exportBlob('crystal','dxf')`.
 - **Public docs** — `README.md` here and `../docs/BUILD.md` describe dimensions, exports and
   the viewer for other builders; keep them in sync with model changes.
 
@@ -84,4 +87,4 @@ sidebar content, etc. Treat them as ordinary code files. The only invariant: kee
 `window.__app` (especially `screenshot()`) intact — it is the agent's eyes on
 the live model. After any runtime edit, re-run `verify.mjs` to confirm.
 
-<!-- cadabra-runtime-version: 2.4.1 -->
+<!-- cadabra-runtime-version: 2.5.0 -->
