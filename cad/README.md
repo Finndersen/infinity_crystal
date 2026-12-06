@@ -12,6 +12,8 @@ crystal panels and the 3D-printed base are regenerated live — then export fabr
 
 1. Open **`index.html`** in Chrome, Edge or Firefox (double-click it — no install or server needed).
 2. Drag the sliders in the sidebar. The defaults are the **as-built** design.
+   The browser remembers your slider values between visits — click **Reset everything** to
+   return to the defaults.
 3. Switch to the **Export** tab to download files.
 
 > The first load fetches three.js and the OpenCASCADE geometry kernel from a CDN, so it needs an
@@ -73,6 +75,5 @@ a detailed log of every geometry problem solved along the way.
 | `designs/` | Saved design configs |
 | `exports/` | Pre-exported fabrication files |
 | `concept-renders/` | Early design exploration renders |
-| `scripts/probe_base.mjs` | Headless check of the base solid (watertightness, report, screenshot, STL export) |
 | `PROJECT.md` | Design document and decision log |
 | `CLAUDE.md` | Instructions for AI coding agents working on the model |
