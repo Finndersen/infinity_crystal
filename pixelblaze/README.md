@@ -117,12 +117,6 @@ node scripts/push_remote.mjs    # upload remote.html to the Pixelblaze
 `scripts/playlist.sh <chill|party|all>` loads a playlist via `pbz`, but like the remote's built-in
 playlists it lists the original device's pattern IDs.
 
-### Backup
-
-[`backups/`](backups/) holds a full Pixelblaze backup (`.pbb`) of the finished crystal — patterns,
-saved slider settings and device settings — which can be restored from the Pixelblaze **Settings**
-page.
-
 ## Writing your own patterns
 
 [`AGENTS.md`](AGENTS.md) documents the conventions the patterns follow — geometry constants, the

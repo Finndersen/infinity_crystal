@@ -183,8 +183,10 @@ Crystal `transform` raises it by `ctx.base.seatZ` so it appears seated in the ba
   defaults were changed from the original 1000 mm concept to the as-built values (§4) so the
   viewer opens on what was actually made. Stale configs, the DXF zip and a duplicate render were
   removed. The `PB` DXFs were renamed `panel_PB_x3.dxf` / `panel_PB_mirrored_x3.dxf` to match the
-  cut list (3 + 3). `scripts/probe_base.mjs` now takes the Cadabra plugin path from
-  `CADABRA_PLUGIN` instead of a hard-coded home directory.
+  cut list (3 + 3). `scripts/probe_base.mjs` was removed: the plugin's `verify.mjs` now
+  covers it (`--config designs/as_built.json`, `--part base`, `--out`, `--solve-timeout`
+  survives the kernel cold boot), and `CLAUDE.md` was regenerated from the current plugin
+  template. The Pixelblaze device backup is no longer tracked (kept locally only).
 
 - 2026-11-30 — **Documented final LED strip & Pixelblaze hardware + created custom pattern collection (`patterns/`).**
   - Final lighting uses a **Pixelblaze V3 + Sensor Expansion Board** driving **6 strips in parallel** of **2.7 mm 160 LED/m COB strip**: 3 × 60 cm strips up the lower short seams and 3 × 106 cm strips running all the way up the long seams to the apex tip.
