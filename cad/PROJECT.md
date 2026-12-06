@@ -177,6 +177,17 @@ Crystal `transform` raises it by `ctx.base.seatZ` so it appears seated in the ba
 
 ## 8. Decision log (newest first)
 
+- 2026-12-06 — **Bottom cap gets a wiring hole and edge clearance.** On the real build the
+  fabricator cut a ~20 mm centre hole in the cap (panel C) so the six LED leads can pass
+  through, and the cap fits tight against the panels. New crystal params `capHole` (Ø, default
+  20 mm) and `capClear` (inset, default 0.5 mm): the cap outline is `offsetPoly(section(capH),
+  -capClear)`, so it can be glued to the base ledge and the crystal slides down around it and
+  stays removable (crystal itself not glued to the base). The hole is export-only metadata on the
+  face (`face.holes`), emitted as a DXF `CIRCLE`, in the SVG layout, the export-tab preview and
+  the cut list; the 3D view still draws a solid cap. That support was added to the Cadabra
+  runtime upstream (runtime 2.5.0, which also lets `exportBlob(id,'dxf')` regenerate cut files
+  headlessly) and the project was upgraded to it. Re-exported `panel_PC_x1.dxf` (173 × 162 mm + Ø20); PA/PB exports unchanged.
+
 - 2026-12-06 — **Repo reorganised for public release.** The CAD project moved into `cad/`
   (Pixelblaze material into `../pixelblaze/`, build guide into `../docs/`). The as-built config
   (`exports/assembly_design2.json`) became `designs/as_built.json`, and the model's slider

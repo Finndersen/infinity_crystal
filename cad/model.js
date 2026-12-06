@@ -174,8 +174,12 @@ function buildCrystal(p){
   const section=h=>cols.map(([p0,p1])=>{
     const t=p1[2]>1e-9?Math.max(0,Math.min(1,h/p1[2])):0;
     return [p0[0]+(p1[0]-p0[0])*t, p0[1]+(p1[1]-p0[1])*t]; });
+  // Bottom cap: inset by capClear so it drops in between the panels (or onto the base shelf)
+  // without binding, with a centre hole the LED strip leads thread through.
   const capH=p.sheetThk||3;
-  faces.push([...section(capH)].reverse().map(pt=>[pt[0],pt[1],capH]));
+  const cap=offsetPoly(section(capH), -p.capClear).reverse().map(pt=>[pt[0],pt[1],capH]);
+  if(p.capHole>0) cap.holes=[{ center:[0,0,capH], d:p.capHole }];
+  faces.push(cap);
   let maxEdge=0;
   for(const f of faces) for(let k=0;k<f.length;k++){ const a=f[k], b=f[(k+1)%f.length];
     maxEdge=Math.max(maxEdge,Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])); }
@@ -439,6 +443,8 @@ window.MODEL = {
           options:[['diamond','Diamonds'],['tri','Triangles']] },
         { key:'n',    label:'Sides', type:'choice', default:6, options:[[4,'4'],[6,'6'],[8,'8']] },
         { key:'sheetThk', label:'Acrylic sheet', unit:'mm', min:2, max:10, step:0.5, default:3, group:'Material' },
+        { key:'capClear', label:'Cap edge clearance', unit:'mm', min:0, max:3, step:0.1, default:0.5, group:'Bottom cap' },
+        { key:'capHole',  label:'Cap wiring hole Ø',  unit:'mm', min:0, max:60, step:1, default:20 },
       ],
       build:(p,ctx)=>buildCrystal(p),
       transform:(p,ctx)=>({ z: ctx.base ? ctx.base.seatZ : 0 }),
