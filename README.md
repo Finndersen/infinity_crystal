@@ -100,6 +100,8 @@ See [pixelblaze/README.md](pixelblaze/README.md).
 
 ## 🙏 Credits
 
+- Inspired by the beautiful infinity crystals from **Foxlight Labs** — check out their work at
+  [foxlightlabs.com](https://foxlightlabs.com) and on Instagram [@foxlightlabs](https://www.instagram.com/foxlightlabs/).
 - Parametric model and design tool built with [Cadabra](https://github.com/finndersen/cadabra).
 - LED control by [Pixelblaze](https://electromage.com/pixelblaze) from ElectroMage.
 - Deploy scripts use the [`pbz`](https://github.com/tarekrached/pbz) Pixelblaze CLI.
