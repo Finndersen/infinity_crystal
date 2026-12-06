@@ -5,13 +5,16 @@
    survive a kernel cold boot). Playwright is resolved from the plugin install.
 
    Usage: node scripts/probe_base.mjs <index.html> [out.png] [iso|front|top] ['{"ribThk":0}'] [out.stl]
-   Env:   CONFIG=exports/assembly_design2.json  loadConfig() this saved design first
+   Env:   CADABRA_PLUGIN=/path/to/cadabra/plugin  (required) where Playwright is installed
+          CONFIG=designs/as_built.json         loadConfig() this saved design first
           HIDE_CRYSTAL=1                        hide the crystal to see the base interior */
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 
-const require = createRequire("/Users/finn.andersen/projects/cadabra/plugin/");
+const pluginDir = process.env.CADABRA_PLUGIN;
+if (!pluginDir) throw new Error("Set CADABRA_PLUGIN to your Cadabra plugin directory (Playwright is resolved from it)");
+const require = createRequire(pluginDir.endsWith("/") ? pluginDir : pluginDir + "/");
 const { chromium } = require("playwright");
 
 const indexPath = process.argv[2];

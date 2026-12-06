@@ -14,12 +14,15 @@ ambient lighting fixture.
 
 ## 2. Reference material
 
-- `kernel_poc.html` — the original bespoke app this Cadabra project was ported from
-  (full geometry + UI in one file). Treat as canonical geometry reference.
-- `assembly_design.json` — the saved config that defines the starting dimensions.
-- `concept renders/` — early renders showing the intended aesthetic.
-- `rhomb.png`, `rhomb_panels.png` — panel layout sketches.
-- `cradle_assembled.stl`, `cradle_segment.stl` — prior base iterations.
+- `designs/as_built.json` — the saved config of the crystal that was actually built; the
+  model's slider defaults match it.
+- `exports/` — fabrication files exported from the as-built design (panel DXFs + cut list,
+  base STL).
+- `concept-renders/` — early renders showing the intended aesthetic and earlier base concepts.
+- `../docs/BUILD.md` — the public build guide (materials, assembly order, wiring).
+- `../pixelblaze/` — LED patterns and the phone remote that run on the finished crystal.
+- (Historical: the model was ported from a bespoke single-file app, `kernel_poc.html`, which is
+  not part of this repo.)
 
 ## 3. Fabrication
 
@@ -32,29 +35,35 @@ ambient lighting fixture.
 
 ## 4. Dimensions & hard constraints
 
-All from `assembly_design.json`:
+As built (`designs/as_built.json` — also the model defaults):
 
 | Param | Value |
 |---|---|
-| Crystal height | 1000 mm |
-| Bottom:Top ratio | 3 : 1 (girdle at 750 mm) |
-| Mid (widest) width | 400 mm |
-| Bottom width | 200 mm |
+| Crystal height | 900 mm |
+| Bottom:Top ratio | 2.6 : 1 |
+| Mid (widest) width | 380 mm |
+| Bottom width | 190 mm |
 | Facet depth | 8 % |
 | Faceting mode | Diamond |
 | Sides | 6 |
 | Acrylic sheet thickness | 3 mm |
-| Base height | 80 mm |
+| Base height | 75 mm |
 | Wall thickness | 5 mm |
 | Collar height | 25 mm |
 | Ledge depth (recess) | 20 mm |
 | Base flare | 40 mm |
-| Socket clearance | 0.1 mm |
+| Socket clearance | 0.2 mm |
 | Ledge width | 30 mm |
 | Ledge thickness | 5 mm |
-| Rib thickness | 5 mm |
+| Rib thickness | 4 mm |
+| Base material | PETG |
 
-Interior cavity: ~230 × 30 mm — meets the LED controller target (≥ 60 × 30 mm).
+Interior cavity at these values: ~225 × 25 mm (reported "tight" against the ≥ 60 × 30 mm
+controller target — the as-built electronics fit).
+
+Panel cut list: PA ×3 (crown, 345 × 280 mm), PB ×6 (lower body, 665 × 159 mm — **3 cut
+mirrored** so the one-sided mirror film faces the same way when alternate panels are flipped to
+be joined), PC ×1 (bottom cap, 174 × 163 mm).
 
 ## 4b. LED & controller hardware
 
@@ -68,7 +77,7 @@ Interior cavity: ~230 × 30 mm — meets the LED controller target (≥ 60 × 30
     - `0.000 → 0.566` (`0–60 cm`, LEDs `0–95`) — all **6 lower vertical ribs** (3 short + 3 long).
     - `0.566 → 0.708` (`60–75 cm`, LEDs `96–119`) — upper lower-body section of the **3 longer ribs** up to the top girdle vertices.
     - `0.708 → 1.000` (`75–106 cm`, **last 31 cm ≈ 50 LEDs**, indices `120–169`, `CROWN = 75 / 106`) — the **3 upper diamond crown ridges** converging to the apex tip (`1.0`).
-- **Custom patterns:** Stored in `patterns/` (chill ambient + sound-reactive party packs tuned for this exact 6-parallel / 0.566 crown split topology).
+- **Custom patterns:** Stored in `../pixelblaze/patterns/` (chill ambient + sound-reactive party packs tuned for this exact 6-parallel / 0.566 crown split topology).
 
 ## 5. Aesthetic
 
@@ -167,6 +176,15 @@ Crystal `transform` raises it by `ctx.base.seatZ` so it appears seated in the ba
 - Engrave panel labels + edge match-marks on the DXF cut files; account for acrylic joint type (currently butt-joint face outlines, no kerf or thickness offset).
 
 ## 8. Decision log (newest first)
+
+- 2026-12-06 — **Repo reorganised for public release.** The CAD project moved into `cad/`
+  (Pixelblaze material into `../pixelblaze/`, build guide into `../docs/`). The as-built config
+  (`exports/assembly_design2.json`) became `designs/as_built.json`, and the model's slider
+  defaults were changed from the original 1000 mm concept to the as-built values (§4) so the
+  viewer opens on what was actually made. Stale configs, the DXF zip and a duplicate render were
+  removed. The `PB` DXFs were renamed `panel_PB_x3.dxf` / `panel_PB_mirrored_x3.dxf` to match the
+  cut list (3 + 3). `scripts/probe_base.mjs` now takes the Cadabra plugin path from
+  `CADABRA_PLUGIN` instead of a hard-coded home directory.
 
 - 2026-11-30 — **Documented final LED strip & Pixelblaze hardware + created custom pattern collection (`patterns/`).**
   - Final lighting uses a **Pixelblaze V3 + Sensor Expansion Board** driving **6 strips in parallel** of **2.7 mm 160 LED/m COB strip**: 3 × 60 cm strips up the lower short seams and 3 × 106 cm strips running all the way up the long seams to the apex tip.
@@ -379,4 +397,4 @@ Crystal `transform` raises it by `ctx.base.seatZ` so it appears seated in the ba
 
 ---
 
-_See [README.md](README.md) for how to open and use the app._
+_See [README.md](README.md) for how to open and use the app, and [../docs/BUILD.md](../docs/BUILD.md) for the physical build._

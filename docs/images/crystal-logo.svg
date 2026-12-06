@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Infinity Crystal">
+
+  <defs>
+    <linearGradient id="led-logo" x1="0" y1="222.0" x2="0" y2="21.1" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff4fd8"/>
+      <stop offset="0.5" stop-color="#d9b8ff"/>
+      <stop offset="1" stop-color="#5ef0ff"/>
+    </linearGradient>
+    <linearGradient id="facet-logo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9ff3ff" stop-opacity="0.16"/>
+      <stop offset="0.5" stop-color="#7a5cff" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#ff5ec8" stop-opacity="0.12"/>
+    </linearGradient>
+    <radialGradient id="apex-logo">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="0.25" stop-color="#9ff3ff" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#2be4ff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow-logo" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3.2" result="b1"/>
+      <feGaussianBlur stdDeviation="9" result="b2"/>
+      <feMerge><feMergeNode in="b2"/><feMergeNode in="b1"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <style>
+    .back-face { fill: #0b0820; fill-opacity: 0.55; }
+    .front-face { stroke: #c9f6ff; stroke-opacity: 0.25; stroke-width: 0.64; }
+    .edge { stroke: #b8eaff; stroke-opacity: 0.55; stroke-width: 0.88; }
+    .edge-back { stroke: #b8eaff; stroke-opacity: 0.18; stroke-width: 0.72; }
+    .led { stroke: url(#led-logo); stroke-width: 2.08; stroke-linecap: round; }
+    .led-back { stroke: #a46bff; stroke-opacity: 0.55; stroke-width: 1.44; stroke-linecap: round; }
+    .led-echo { stroke: #ff4fd8; stroke-width: 1.76; stroke-linecap: round; }
+    .base { fill: #1a1a24; stroke: #3b3b52; stroke-width: 0.96; }
+    .base-rim { stroke: #ff6be0; stroke-opacity: 0.6; stroke-width: 1.20; }
+    .title { font: 700 54px 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; letter-spacing: 6px; fill: #f4ecff; }
+    .subtitle { font: 400 19px 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; letter-spacing: 3px; fill: #b9a8e6; }
+  </style>
+  <defs>
+    <radialGradient id="badge-logo" cx="0.5" cy="0.45" r="0.7">
+      <stop offset="0" stop-color="#2a1250"/>
+      <stop offset="1" stop-color="#07050f"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#badge-logo)"/>
+  <polygon class="back-face" points="107.0,223.5 112.3,218.3 96.6,52.9 86.0,96.6"/>
+<polygon class="back-face" points="112.3,218.3 133.3,216.9 138.6,83.4 96.6,52.9"/>
+<polygon class="back-face" points="133.3,216.9 149.0,220.5 170.0,57.3 138.6,83.4"/>
+<polygon class="back-face" points="128.0,21.1 96.6,52.9 138.6,83.4 170.0,57.3"/>
+<g opacity="0.11" transform="translate(87.0 103.0) scale(0.320)"><line class="led-echo" x1="122.7" y1="227.1" x2="117.4" y2="70.5"/><line class="led-echo" x1="107.0" y1="223.5" x2="86.0" y2="96.6"/><line class="led-echo" x1="112.3" y1="218.3" x2="96.6" y2="52.9"/><line class="led-echo" x1="133.3" y1="216.9" x2="138.6" y2="83.4"/><line class="led-echo" x1="149.0" y1="220.5" x2="170.0" y2="57.3"/><line class="led-echo" x1="143.7" y1="225.7" x2="159.4" y2="101.0"/><line class="led-echo" x1="117.4" y1="70.5" x2="128.0" y2="21.1"/><line class="led-echo" x1="96.6" y1="52.9" x2="128.0" y2="21.1"/><line class="led-echo" x1="170.0" y1="57.3" x2="128.0" y2="21.1"/></g>
+<g opacity="0.22" transform="translate(65.3 77.2) scale(0.490)"><line class="led-echo" x1="122.7" y1="227.1" x2="117.4" y2="70.5"/><line class="led-echo" x1="107.0" y1="223.5" x2="86.0" y2="96.6"/><line class="led-echo" x1="112.3" y1="218.3" x2="96.6" y2="52.9"/><line class="led-echo" x1="133.3" y1="216.9" x2="138.6" y2="83.4"/><line class="led-echo" x1="149.0" y1="220.5" x2="170.0" y2="57.3"/><line class="led-echo" x1="143.7" y1="225.7" x2="159.4" y2="101.0"/><line class="led-echo" x1="117.4" y1="70.5" x2="128.0" y2="21.1"/><line class="led-echo" x1="96.6" y1="52.9" x2="128.0" y2="21.1"/><line class="led-echo" x1="170.0" y1="57.3" x2="128.0" y2="21.1"/></g>
+<g opacity="0.33" transform="translate(43.5 51.5) scale(0.660)"><line class="led-echo" x1="122.7" y1="227.1" x2="117.4" y2="70.5"/><line class="led-echo" x1="107.0" y1="223.5" x2="86.0" y2="96.6"/><line class="led-echo" x1="112.3" y1="218.3" x2="96.6" y2="52.9"/><line class="led-echo" x1="133.3" y1="216.9" x2="138.6" y2="83.4"/><line class="led-echo" x1="149.0" y1="220.5" x2="170.0" y2="57.3"/><line class="led-echo" x1="143.7" y1="225.7" x2="159.4" y2="101.0"/><line class="led-echo" x1="117.4" y1="70.5" x2="128.0" y2="21.1"/><line class="led-echo" x1="96.6" y1="52.9" x2="128.0" y2="21.1"/><line class="led-echo" x1="170.0" y1="57.3" x2="128.0" y2="21.1"/></g>
+<g opacity="0.44" transform="translate(21.8 25.7) scale(0.830)"><line class="led-echo" x1="122.7" y1="227.1" x2="117.4" y2="70.5"/><line class="led-echo" x1="107.0" y1="223.5" x2="86.0" y2="96.6"/><line class="led-echo" x1="112.3" y1="218.3" x2="96.6" y2="52.9"/><line class="led-echo" x1="133.3" y1="216.9" x2="138.6" y2="83.4"/><line class="led-echo" x1="149.0" y1="220.5" x2="170.0" y2="57.3"/><line class="led-echo" x1="143.7" y1="225.7" x2="159.4" y2="101.0"/><line class="led-echo" x1="117.4" y1="70.5" x2="128.0" y2="21.1"/><line class="led-echo" x1="96.6" y1="52.9" x2="128.0" y2="21.1"/><line class="led-echo" x1="170.0" y1="57.3" x2="128.0" y2="21.1"/></g>
+<line class="edge-back" x1="122.7" y1="227.1" x2="107.0" y2="223.5"/>
+<line class="edge" x1="107.0" y1="223.5" x2="112.3" y2="218.3"/>
+<line class="edge" x1="112.3" y1="218.3" x2="133.3" y2="216.9"/>
+<line class="edge" x1="133.3" y1="216.9" x2="149.0" y2="220.5"/>
+<line class="edge-back" x1="149.0" y1="220.5" x2="143.7" y2="225.7"/>
+<line class="edge-back" x1="143.7" y1="225.7" x2="122.7" y2="227.1"/>
+<line class="edge-back" x1="117.4" y1="70.5" x2="86.0" y2="96.6"/>
+<line class="edge-back" x1="86.0" y1="96.6" x2="96.6" y2="52.9"/>
+<line class="edge-back" x1="96.6" y1="52.9" x2="138.6" y2="83.4"/>
+<line class="edge-back" x1="138.6" y1="83.4" x2="170.0" y2="57.3"/>
+<line class="edge-back" x1="170.0" y1="57.3" x2="159.4" y2="101.0"/>
+<line class="edge-back" x1="159.4" y1="101.0" x2="117.4" y2="70.5"/>
+<g filter="url(#glow-logo)"><line class="led-back" x1="117.4" y1="70.5" x2="128.0" y2="21.1"/><line class="led-back" x1="122.7" y1="227.1" x2="117.4" y2="70.5"/><line class="led-back" x1="170.0" y1="57.3" x2="128.0" y2="21.1"/><line class="led-back" x1="143.7" y1="225.7" x2="159.4" y2="101.0"/><line class="led-back" x1="96.6" y1="52.9" x2="128.0" y2="21.1"/><line class="led-back" x1="107.0" y1="223.5" x2="86.0" y2="96.6"/><line class="led-back" x1="149.0" y1="220.5" x2="170.0" y2="57.3"/><line class="led" x1="112.3" y1="218.3" x2="96.6" y2="52.9"/><line class="led" x1="133.3" y1="216.9" x2="138.6" y2="83.4"/></g>
+<polygon class="front-face" points="122.7,227.1 107.0,223.5 86.0,96.6 117.4,70.5" fill="url(#facet-logo)"/>
+<polygon class="front-face" points="149.0,220.5 143.7,225.7 159.4,101.0 170.0,57.3" fill="url(#facet-logo)"/>
+<polygon class="front-face" points="143.7,225.7 122.7,227.1 117.4,70.5 159.4,101.0" fill="url(#facet-logo)"/>
+<polygon class="front-face" points="128.0,21.1 117.4,70.5 86.0,96.6 96.6,52.9" fill="url(#facet-logo)"/>
+<polygon class="front-face" points="128.0,21.1 170.0,57.3 159.4,101.0 117.4,70.5" fill="url(#facet-logo)"/>
+<circle cx="128.0" cy="21.1" r="5.5" fill="url(#apex-logo)"/>
+  <polygon class="base" points="100.4,222.0 155.6,222.0 162.5,249.6 93.5,249.6"/><line class="base-rim" x1="100.4" y1="222.0" x2="155.6" y2="222.0"/>
+</svg>
