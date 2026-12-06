@@ -879,21 +879,49 @@
         }
       }
       if (msg.playlist && msg.playlist.items) {
-        livePlaylistItems = msg.playlist.items.map(it => it.id).filter(id => patById[id]);
+        livePlaylistItems = msg.playlist.items.map(it => it.id);
         plTotalMs = msg.playlist.ms || (msg.playlist.items[msg.playlist.position || 0]?.ms) || 0;
         plRemMs = (typeof msg.playlist.remainingMs === "number") ? msg.playlist.remainingMs : plTotalMs;
         plSyncAt = Date.now();
-        const len = msg.playlist.items.length;
-        const pos = (msg.playlist.position || 0) + 1;
-        const plObj = playlists.find(p => p.id === activePlId);
-        const plName = plObj ? plObj.name : "Playlist";
-        $("nowSub").textContent = sequencerMode === 2
-          ? `${plName} • ${pos} / ${len}` + (runSequencer ? "" : " (Holding)")
-          : (av.enabled ? "Auto-Vibe DJ active" : "Single pattern mode");
+        syncActivePlaylistFromDevice(msg.playlist);
         updateProgressUI();
+        renderPlaylists();
         renderPatternList();
       }
     };
+  }
+
+  let hasSyncedInitialPl = false;
+  function matchPlaylistByItems(itemIds) {
+    if (!itemIds || !itemIds.length) return null;
+    const liveSet = new Set(itemIds);
+    for (const pl of playlists) {
+      const plIds = pl.items.filter(id => patById[id]);
+      if (plIds.length !== liveSet.size) continue;
+      if (plIds.every(id => liveSet.has(id))) return pl;
+    }
+    return null;
+  }
+
+  function syncActivePlaylistFromDevice(plMsg) {
+    const rawIds = plMsg ? plMsg.items.map(it => it.id) : livePlaylistItems;
+    const len = rawIds.length;
+    const pos = plMsg ? ((plMsg.position || 0) + 1) : (Math.max(0, rawIds.indexOf(activeId)) + 1);
+    const matched = matchPlaylistByItems(rawIds);
+    if (matched) {
+      activePlId = matched.id;
+      localStorage.setItem(ACTIVE_PL_KEY, matched.id);
+      if (!hasSyncedInitialPl) {
+        selectedPlId = matched.id;
+        hasSyncedInitialPl = true;
+      }
+    } else if (len > 0) {
+      activePlId = null;
+    }
+    const plName = matched ? matched.name : (av.enabled ? "Auto-Vibe Pool" : "Device Playlist");
+    $("nowSub").textContent = sequencerMode === 2
+      ? `${plName} • ${pos} / ${len}` + (runSequencer ? "" : " (Holding)")
+      : (av.enabled ? "Auto-Vibe DJ active" : "Single pattern mode");
   }
 
   function parseProgramList(text) {
@@ -924,7 +952,10 @@
         if (clean.length !== pl.items.length) { pl.items = clean; pruned = true; }
       });
       if (pruned) { savePlaylists(); renderPlaylists(); }
-      livePlaylistItems = livePlaylistItems.filter(id => patById[id]);
+      if (livePlaylistItems.length) {
+        syncActivePlaylistFromDevice(null);
+        renderPlaylists();
+      }
       renderPatternList();
     }
   }
@@ -1082,11 +1113,11 @@
     return sec >= 60 ? (sec % 60 === 0 ? (sec / 60) + "m" : (sec / 60).toFixed(1) + "m") : sec + "s";
   }
 
-  function activatePlaylist(pl, startIdx = 0, explicitTrack = false) {
+  function activatePlaylist(pl, startIdx = 0, explicitTrack = false, useShuffle = shuffleOn) {
     let validIds = pl.items.filter(id => patById[id]);
     if (!validIds.length) { toast("Playlist is empty"); return; }
     let idx = Math.max(0, Math.min(startIdx, validIds.length - 1));
-    if (shuffleOn) {
+    if (useShuffle) {
       if (explicitTrack) {
         const picked = validIds[idx];
         validIds = [picked, ...shuffleArr(validIds.filter(id => id !== picked))];
@@ -1103,13 +1134,14 @@
     setTimeout(() => send({ getPlaylist: "_defaultplaylist_" }), 420);
     activePlId = pl.id;
     selectedPlId = pl.id;
+    hasSyncedInitialPl = true;
     livePlaylistItems = [...validIds];
     localStorage.setItem(ACTIVE_PL_KEY, pl.id);
     renderPlaylists();
     renderPatternList();
     toast(explicitTrack
       ? `Playing: ${patById[items[idx].id]?.name || pl.name}`
-      : `Playing${shuffleOn ? " (shuffled)" : ""}: ${pl.name}`);
+      : `Playing${useShuffle ? " (shuffled)" : ""}: ${pl.name}`);
   }
 
   function renderPlaylists() {
@@ -1149,31 +1181,21 @@
         <div class="pl-bar-sub">${pl.items.length} patterns • ${fmtDur(pl.ms)} per pattern</div>
       </div>
       <div class="pl-bar-actions">
-        <button class="btn btn-sm" id="btnBarShuffle" title="Shuffle playlist order" style="${shuffleOn ? "border-color:var(--cyan);color:var(--cyan);background:rgba(56,232,255,0.14)" : ""}">🔀</button>
         <button class="btn btn-sm" id="btnBarEdit" title="Edit playlist">✎ Edit</button>
+        <button class="btn btn-sm" id="btnBarShuffle" title="Shuffle play this playlist" style="${(isPlaying && shuffleOn) ? "border-color:var(--cyan);color:var(--cyan);background:rgba(56,232,255,0.14)" : ""}">🔀 Shuffle</button>
         <button class="btn btn-sm ${isPlaying ? "" : "primary"}" id="btnBarPlay">${isPlaying ? "● Playing" : "▶ Play"}</button>
       </div>`;
     $("btnBarShuffle").addEventListener("click", () => {
-      shuffleOn = !shuffleOn;
-      localStorage.setItem(SHUFFLE_KEY, shuffleOn ? "1" : "0");
-      renderPlaylists();
-      // If this playlist is already playing on the crystal, reshuffle the queue immediately without interrupting current track
-      if (pl.id === activePlId && sequencerMode === 2) {
-        let ids = pl.items.filter(id => patById[id]);
-        if (shuffleOn) {
-          ids = activeId && ids.includes(activeId)
-            ? [activeId, ...shuffleArr(ids.filter(id => id !== activeId))]
-            : shuffleArr(ids);
-        }
-        const curIdx = Math.max(0, ids.indexOf(activeId));
-        const items = ids.map(id => ({ id, ms: pl.ms }));
-        send({ playlist: { id: "_defaultplaylist_", items, position: curIdx }, save: true });
-        livePlaylistItems = [...ids];
-      }
-      toast(shuffleOn ? "Shuffle ON" : "Shuffle OFF");
+      shuffleOn = true;
+      localStorage.setItem(SHUFFLE_KEY, "1");
+      activatePlaylist(pl, 0, false, true);
     });
     $("btnBarEdit").addEventListener("click", () => openModal(pl.id));
-    $("btnBarPlay").addEventListener("click", () => activatePlaylist(pl, 0, false));
+    $("btnBarPlay").addEventListener("click", () => {
+      shuffleOn = false;
+      localStorage.setItem(SHUFFLE_KEY, "0");
+      activatePlaylist(pl, 0, false, false);
+    });
   }
 
   const SR_SVG = `<span class="sr-icon" title="Sound-reactive"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="6" width="2.2" height="4" rx="1"/><rect x="5" y="2.5" width="2.2" height="11" rx="1"/><rect x="9" y="4.5" width="2.2" height="7" rx="1"/><rect x="13" y="1" width="2.2" height="14" rx="1"/></svg></span>`;
