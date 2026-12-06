@@ -3,10 +3,10 @@
   "_v": 1,
   "state": {
     "crystal": {
-      "H": 1000,
-      "ratio": 3,
-      "midW": 400,
-      "botW": 200,
+      "H": 900,
+      "ratio": 2.6,
+      "midW": 380,
+      "botW": 190,
       "zz": 8,
       "mode": "diamond",
       "n": 6,
@@ -14,15 +14,16 @@
       "capZ": 50
     },
     "base": {
-      "baseH": 80,
-      "wall": 4,
+      "material": "petg",
+      "baseH": 75,
+      "wall": 5,
       "socketDepth": 25,
       "ledgeDepth": 20,
-      "flare": 50,
+      "flare": 40,
       "clear": 0.2,
-      "ledgeW": 25,
+      "ledgeW": 30,
       "ledgeThk": 5,
-      "ribThk": 5,
+      "ribThk": 4,
       "segments": 3
     }
   },
@@ -36,6 +37,5 @@
       "base": "pla"
     }
   },
-  "printMat": "pla",
   "explode": 0
 }
