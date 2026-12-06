@@ -3,6 +3,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/pattern-strip.gif" alt="Six clips of the finished Infinity Crystal running different light patterns" width="100%">
+</p>
+
+<p align="center">
   <b>A 90 cm faceted crystal made of mirrored acrylic, lit from inside its seams by 798 addressable LEDs —<br>
   every streak of light bounces between the panels into an endless glowing tunnel.</b>
 </p>
@@ -22,7 +26,7 @@ For a video, drag an .mp4 into a GitHub issue/PR comment to get a user-attachmen
 ## ✨ What is it?
 
 The Infinity Crystal is a hexagonal crystal sculpture built from **ten flat acrylic panels** with a
-reflective mirror film. Thin COB LED strips run up the inside of the seams, and because every
+reflective mirror film. Ultra-narrow COB LED strips run up the inside of the seams, and because every
 panel is a mirror, each line of light is reflected again and again — so the crystal appears to
 contain far more light, and far more depth, than it physically has.
 
@@ -35,9 +39,9 @@ crystal's geometry, all controllable from a custom phone remote.
 |---|---|
 | **Size** | 90 cm tall, 38 cm wide at the girdle, on a 75 mm pedestal |
 | **Shape** | 6-sided, diamond-faceted: 6 lower panels, 3 crown panels, 1 cap |
-| **Panels** | 3 mm acrylic with mirror film, laser cut from the included DXFs |
+| **Panels** | 3 mm semi-reflective mirror acrylic (or clear acrylic + mirror film), laser cut from the included DXFs |
 | **Base** | Single-piece FDM print (PETG/PLA), large-format bed |
-| **Light** | 6 × 2.7 mm COB strips (160 LED/m) — one 5 m reel, 798 LEDs |
+| **Light** | 6 × ultra-narrow 2.7 mm COB WS2812B strips (160 LED/m, 5 V) — one 5 m reel, 798 LEDs |
 | **Brains** | Pixelblaze V3 + Sensor Expansion Board (mic / 32-band FFT) |
 
 ## 🗺️ What's in this repo
@@ -70,18 +74,27 @@ The short version:
 4. **Crown it** — build the three-panel top the same way, seat it on the body and resin the girdle seam.
 5. **Program it** — load the patterns and remote onto a Pixelblaze (or use WLED / any controller).
 
-## 📐 Make it your own size
+## 📐 Customise it
 
 <p align="center">
   <img src="docs/images/cad-viewer.png" alt="The parametric CAD viewer" width="85%">
 </p>
 
-The [`cad/`](cad/) folder is a self-contained parametric model built with
-[Cadabra](https://github.com/finndersen/cadabra). Open `cad/index.html` in a browser — no install,
-no server — and drag sliders for height, width, facet depth, number of sides, sheet thickness and
-base dimensions. The pedestal is rebuilt as a true watertight solid around whatever crystal you
-design, and the **Export** tab produces fresh panel DXFs/SVGs and base STL/STEP files.
-See [cad/README.md](cad/README.md).
+The whole design is a parametric model built with [Cadabra](https://github.com/finndersen/cadabra),
+in the self-contained [`cad/`](cad/) folder. Open `cad/index.html` in a browser — no install, no
+server — and make it yours:
+
+- 🎚️ **Reshape it with sliders** — height, girdle and base widths, top/bottom proportions, facet
+  depth, 4, 6 or 8 sides, diamond or triangle faceting, and sheet thickness.
+- 🏛️ **The base follows along** — the pedestal is rebuilt around whatever crystal you design, as a
+  single watertight solid ready to print.
+- 📦 **Export and build** — the **Export** tab produces fresh panel DXFs/SVGs for cutting and base
+  STL/STEP files for printing, with live panel sizes, LED strip length and cost estimates.
+- 🤖 **Go further with AI** — the model is plain JavaScript, so you can pair it with the Cadabra
+  plugin for Claude Code to rework it completely: new shapes, mounting features, a different
+  base — whatever you can describe.
+
+See [cad/README.md](cad/README.md) for details.
 
 ## 🌈 Light it up
 
