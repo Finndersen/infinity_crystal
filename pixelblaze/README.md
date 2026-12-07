@@ -45,6 +45,7 @@ the girdle, lightning in the crown, sparks shattering at the apex.
 | **Waterfall & Mist** | A glacial stream spilling over the girdle into rising mist |
 | **Abyssal Tide** | Moonlit surface waves above deep bioluminescence |
 | **Forest Fireflies** | Mossy ground mist, a twilight canopy and blinking fireflies |
+| **Bioluminescent Jellyfish** | Pulsing crown bell with cascading bioluminescent tentacle ripples and cilia sparkles |
 
 ### 🔊 Sound-reactive — [`patterns/party/`](patterns/party/)
 
@@ -54,7 +55,6 @@ microphone enclosed in the base. Each falls back to a demo animation when no Sen
 
 | Pattern | Vibe |
 |---|---|
-| **Dichroic Cathedral** | A stately stained-glass light organ |
 | **Quartz Supernova** | Twinkling quartz in breakdowns; kicks launch shockwaves to the apex |
 | **Crystal Railgun** | Bass-fired bolts up the lower "barrel", shattering at the apex |
 | **Bass-Fed Swarm** | Calm cobalt dashes that stretch into blazing ribbons as the music swells |

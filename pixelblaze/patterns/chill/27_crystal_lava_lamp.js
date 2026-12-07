@@ -17,20 +17,20 @@ export var frequencyData = array(32)
 var CROWN = 75 / 106 // ~0.7075: top diamond crown = last 31cm (~50 LEDs, idx 120..169)
 
 var speed = 0.45
-var blobSize = 0.55
-var liquidGlow = 0.25    // 0 = pure obsidian dark glass, 1 = rich moody tinted liquid
-var palettePos = 0.0     // 0 = Classic Lava (orange/crimson in violet), 0.33 = Magenta/Blue, 0.66 = Cyan/Indigo, 1 = Emerald/Violet
+var blobSize = 0.45
+var liquidGlow = 0.22    // 0 = pure obsidian dark glass, 1 = rich moody tinted liquid
+var palettePos = 0.0     // 0 = Classic Lava (deep ruby/amber in dark violet), 0.33 = Orchid/Indigo, 0.66 = Cyan/Cobalt, 1 = Emerald/Violet
 var autoPalette = 0      // OFF by default for classic warm lava-lamp mood; toggle ON to drift colorways
 var paletteDrift = random(1)
 
-export function sliderSpeed(v) { speed = v }
-export function sliderBlobSize(v) { blobSize = v }
-export function sliderLiquidGlow(v) { liquidGlow = v }
-export function sliderPalette(v) { palettePos = v }
+export function sliderSpeed(v) { speed = clamp(v, 0, 1) }
+export function sliderBlobSize(v) { blobSize = clamp(v, 0, 1) }
+export function sliderLiquidGlow(v) { liquidGlow = clamp(v, 0, 1) }
+export function sliderPalette(v) { palettePos = clamp(v, 0, 1) }
 export function toggleAutoPalette(v) { autoPalette = v }
 
-// 6 thermal convection wax globs
-var NUM_BLOBS = 6
+// 4 distinct thermal convection wax globs (cleanly separated so you see real floating blobs!)
+var NUM_BLOBS = 4
 var bPos = array(NUM_BLOBS)
 var bVel = array(NUM_BLOBS)
 var bTemp = array(NUM_BLOBS) // 0 = cool (sinks), 1 = hot (rises)
@@ -38,10 +38,10 @@ var bRad = array(NUM_BLOBS)
 var bPhase = array(NUM_BLOBS)
 
 for (var i = 0; i < NUM_BLOBS; i++) {
-  bPos[i] = 0.08 + (i / NUM_BLOBS) * 0.78 + random(0.06)
-  bVel[i] = (random(1) - 0.5) * 0.04
-  bTemp[i] = (i % 2 == 0) ? (0.65 + random(0.3)) : (0.1 + random(0.3))
-  bRad[i] = 0.045 + random(0.045)
+  bPos[i] = 0.12 + (i / NUM_BLOBS) * 0.76 + random(0.05)
+  bVel[i] = (random(1) - 0.5) * 0.03
+  bTemp[i] = (i % 2 == 0) ? (0.72 + random(0.25)) : (0.08 + random(0.22))
+  bRad[i] = 0.038 + random(0.026)
   bPhase[i] = random(1)
 }
 
@@ -56,10 +56,10 @@ function updateColors() {
   var p = autoPalette ? mod(palettePos + paletteDrift, 1) : palettePos
   if (p < 0.333) {
     var k = p * 3.0
-    // Classic Retro Lava (Crimson -> Fiery Orange/Gold in Deep Violet) -> Neon Orchid (Violet -> Hot Pink in Midnight Blue)
+    // Classic Retro Lava (Deep Ruby Crimson -> Rich Tangerine Amber in Dark Violet) -> Neon Orchid
     curWaxCool = mix(-0.02, -0.20, k)
-    curWaxHot = mix(0.08, -0.06, k)
-    curLiqHue = mod(mix(0.74, 0.65, k), 1)
+    curWaxHot = mix(0.055, -0.06, k)
+    curLiqHue = mod(mix(0.75, 0.65, k), 1)
   } else if (p < 0.666) {
     var k2 = (p - 0.333) * 3.0
     // Neon Orchid -> Bioluminescent Aqua (Cobalt -> Electric Cyan in Deep Indigo)
@@ -121,51 +121,50 @@ export function beforeRender(delta) {
 
 export function render(index) {
   var pct = index / pixelCount
-  var sizeMul = 0.65 + blobSize * 0.85
+  var sizeMul = 0.60 + blobSize * 0.75
 
   // Compute smooth 1D metaball wax field + heat-weighted average temperature
   var field = 0
   var tempAcc = 0
 
-  // Base molten wax pool gently breathing at the pedestal heater (0..0.11)
-  var poolH = (0.065 + 0.025 * wave(poolPhase)) * (0.75 + blobSize * 0.45)
-  if (pct < poolH * 1.8) {
-    var dp = max(0, pct - poolH * 0.45)
-    var pf = (poolH * poolH) / (dp * dp + 0.0018)
-    field += pf * 0.65
-    tempAcc += pf * 0.65 * 0.95
+  // Compact molten wax pool gently breathing at the pedestal heater (0..0.08)
+  var poolH = (0.048 + 0.018 * wave(poolPhase)) * (0.75 + blobSize * 0.40)
+  if (pct < poolH * 2.0) {
+    var dp = max(0, pct - poolH * 0.40)
+    var pf = (poolH * poolH) / (dp * dp + 0.0012)
+    field += pf * 0.75
+    tempAcc += pf * 0.75 * 0.92
   }
 
-  // Sum all 6 buoyant wax globs (metaball math makes nearby globs stretch & merge seamlessly!)
+  // Sum all 4 buoyant wax globs (metaball math makes nearby globs stretch & merge seamlessly!)
   for (var i = 0; i < NUM_BLOBS; i++) {
-    var r = bRad[i] * sizeMul * (0.88 + 0.12 * wave(bPhase[i]))
+    var r = bRad[i] * sizeMul * (0.90 + 0.10 * wave(bPhase[i]))
     var d = pct - bPos[i]
-    var contrib = (r * r) / (d * d + 0.0014)
+    var contrib = (r * r) / (d * d + 0.0009)
     field += contrib
     tempAcc += contrib * bTemp[i]
   }
 
-  // Smooth wax surface threshold (gives crisp glossy meniscus edges like real molten wax!)
-  var waxMask = clamp((field - 0.72) / 0.85, 0, 1)
+  // Crisp wax surface threshold (cleanly separates floating globs with dark liquid between them!)
+  var waxMask = clamp((field - 1.15) / 0.75, 0, 1)
 
   if (waxMask > 0.02) {
     var localTemp = clamp(tempAcc / max(field, 0.001), 0, 1)
-    // Smooth internal glow: warm luminous core, deeply saturated glossy outer edge
-    var coreGlow = clamp((field - 1.0) / 2.2, 0, 1)
-    var h = mod(mix(curWaxCool, curWaxHot, localTemp * 0.75 + coreGlow * 0.25), 1)
-    var s = clamp(0.98 - pow(coreGlow, 2.2) * 0.36 * localTemp, 0.52, 1)
-    var v = clamp(pow(waxMask, 1.35) * (0.72 + coreGlow * 0.28), 0, 1)
-    hsv(h, s, pow(v, 1.45))
+    // Rich, velvety, deeply saturated molten wax (zero white washout!)
+    var coreGlow = clamp((field - 1.35) / 2.6, 0, 1)
+    var h = mod(mix(curWaxCool, curWaxHot, localTemp * 0.65 + coreGlow * 0.35), 1)
+    var s = clamp(1.0 - pow(coreGlow, 2.5) * 0.06, 0.93, 1.0)
+    var v = clamp(pow(waxMask, 1.45) * (0.48 + coreGlow * 0.30), 0, 0.78)
+    hsv(h, s, pow(v, 1.55))
     return
   }
 
-  // Moody tinted lava-lamp liquid backdrop (scales cleanly down to pure dark glass at liquidGlow = 0)
+  // Subtle deeply-saturated dark-violet lava-lamp liquid backdrop
   if (liquidGlow > 0.02) {
-    // Subtle vertical lamp illumination: slightly warmer near pedestal bulb, deeper toward crown
-    var lampGrad = 0.35 + 0.65 * pow(1.0 - pct, 1.3)
-    var liqV = liquidGlow * 0.22 * lampGrad
-    if (liqV > 0.006) {
-      hsv(curLiqHue, 0.92, pow(liqV, 1.5))
+    var lampGrad = 0.30 + 0.70 * pow(1.0 - pct, 1.4)
+    var liqV = liquidGlow * 0.15 * lampGrad
+    if (liqV > 0.005) {
+      hsv(curLiqHue, 1.0, pow(liqV, 1.6))
       return
     }
   }

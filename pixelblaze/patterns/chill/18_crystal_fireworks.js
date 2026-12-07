@@ -75,8 +75,8 @@ function launchRocket() {
     if (rActive[r] == 0) {
       rActive[r] = 1
       rPos[r] = 0.0
-      // Aim detonation squarely inside the top 31cm diamond crown (0.76 .. 0.95)
-      rBurstH[r] = CROWN + 0.05 + random(0.19)
+      // Wide burst altitude variation (mid-crystal 0.44 .. top crown 0.95) for layered depth
+      rBurstH[r] = 0.44 + random(0.51)
       // Launch velocity tuned so the rocket decelerates smoothly and nearly stalls at rBurstH
       var g = 0.65 + gravity * 1.15
       rVel[r] = sqrt(2 * g * rBurstH[r])
@@ -103,8 +103,8 @@ function detonate(pos, baseHue) {
       sVel[s] = dir * (0.12 + random(0.48)) * spreadScale
       sMaxLife[s] = 1.15 + random(1.05)
       sLife[s] = sMaxLife[s]
-      // Original rich dual-tone shimmer inside each firework shell
-      sHue[s] = mod(baseHue + (random(1) - 0.5) * 0.10, 1)
+      // Rich dual-tone color shimmer inside each firework shell
+      sHue[s] = mod(baseHue + (random(1) - 0.5) * 0.14, 1)
       sPhase[s] = random(1)
       spawned++
     }
@@ -113,18 +113,18 @@ function detonate(pos, baseHue) {
 
 export function beforeRender(delta) {
   var dt = min(delta / 1000, 0.1)
-  // Snappy ~190ms expanding burst flash
-  flashV = max(0, flashV - dt * 5.2)
+  // Snappy ~155ms punchy burst flash
+  flashV = max(0, flashV - dt * 6.4)
 
-  // Clean rocket fade + crisp twinkle glints ONLY inside exploded firework embers (not the rocket trail!)
+  // Clean rocket fade + colorful twinkle glints ONLY inside exploded firework embers (not the rocket trail!)
   var trailDecay = pow(0.025, dt * 2.6)
   for (var p = 0; p < pixelCount; p++) {
     pixV[p] *= trailDecay
     if (pixV[p] < 0.015) {
       pixIsSpark[p] = 0
     } else if (pixIsSpark[p] == 1 && sparkle > 0.05 && pixV[p] > 0.04 && pixV[p] < 0.45 && random(1) < 0.10 * sparkle) {
-      pixV[p] = 0.72 + random(0.18)
-      pixS[p] = 0.18 + random(0.42)
+      pixV[p] = 0.76 + random(0.18)
+      pixS[p] = 0.55 + random(0.38) // keep glints richly colored rather than washed white
       pixIsSpark[p] = 0 // glint once crisply, then fade cleanly into dark glass
     }
   }
@@ -156,9 +156,9 @@ export function beforeRender(delta) {
         pixIsSpark[k] = 0
       }
 
-      // Detonate right as the rocket slows to a stall near the top (or reaches ceiling)
+      // Detonate right as the rocket slows to a stall at its target altitude (or reaches ceiling)
       if (rVel[r] <= 0.10 || rPos[r] >= 0.96) {
-        var burstP = clamp(rPos[r], CROWN + 0.04, 0.95)
+        var burstP = clamp(rPos[r], 0.40, 0.95)
         rActive[r] = 0
         detonate(burstP, rHue[r])
       }
@@ -183,8 +183,8 @@ export function beforeRender(delta) {
         var twWave = pow(wave(sPhase[s]), 2.6)
         var twinkle = 1.0 - sparkle * 0.78 * (1.0 - twWave)
         var v = pow(lifeFrac, 0.78) * twinkle * 0.68
-        // Natural incandescent cooling: bright hot core -> rich saturated jewel ember
-        var sat = clamp(1.0 - pow(lifeFrac, 2.8) * 0.65 - (twWave > 0.90 ? 0.25 : 0), 0.15, 1)
+        // Rich colorful embers (preserve vivid jewel color through the twinkling fade)
+        var sat = clamp(1.0 - pow(lifeFrac, 3.2) * 0.45 - (twWave > 0.93 ? 0.15 : 0), 0.45, 1)
 
         var fIdx = sPos[s] * (pixelCount - 1)
         var idx = clamp(floor(fIdx), 0, pixelCount - 1)
@@ -202,21 +202,21 @@ export function beforeRender(delta) {
 export function render(index) {
   var pct = index / pixelCount
 
-  // Expanding pinpoint -> outward burst flash right at the detonation point
+  // Crisp white "bang" flash right at detonation (punchy initial pop -> fast fade before colored sparks bloom)
   var fv = 0
   if (flashV > 0.02) {
     var burstProg = 1.0 - flashV // 0 at detonation -> 1 as flash fades
-    var curRad = mix(0.015, 0.055 + burstSize * 0.045, burstProg)
+    var curRad = mix(0.045, 0.095 + burstSize * 0.065, burstProg)
     var d = abs(pct - flashPos)
     if (d < curRad) {
-      fv = pow(1 - d / curRad, 1.75) * flashV
+      fv = pow(1 - d / curRad, 1.35) * pow(flashV, 0.75)
     }
   }
 
   var pv = pixV[index]
   if (fv >= pv && fv > 0.01) {
-    // Full-power pure white-hot flash (notably brighter than rocket & embers)
-    hsv(flashHue, clamp(0.28 - fv * 0.35, 0.0, 1), clamp(fv * 1.35, 0, 1))
+    // Blistering crisp white detonation pop (subtle hue tint only at outer fading rim)
+    hsv(flashHue, clamp(0.18 - fv * 0.25, 0.0, 0.35), clamp(fv * 1.5, 0, 1))
   } else if (pv > 0.008) {
     hsv(pixH[index], pixS[index], pow(clamp(pv, 0, 1), 1.55))
   } else {
