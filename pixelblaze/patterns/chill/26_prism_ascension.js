@@ -82,7 +82,7 @@ function triggerRainbowExplosion() {
     // Fan mostly downward & outward through the crown and upper crystal, some upward to apex
     var dir = (s % 3 == 0) ? 1 : -1
     sVel[s] = dir * (0.14 + random(0.65)) * spread
-    sMaxLife[s] = 1.4 + random(1.3)
+    sMaxLife[s] = 2.4 + random(2.6)
     sLife[s] = sMaxLife[s]
     // Full vivid rainbow spectrum distributed cleanly across the burst shards!
     sHue[s] = mod(burstHueOffset + (s / MAX_SHARDS) + (random(1) - 0.5) * 0.04, 1)
@@ -97,16 +97,18 @@ export function beforeRender(delta) {
   tremorPhase = mod(tremorPhase + dt * 16.0, 1)
 
   // Decay trail buffer + crisp prism sparkle glints on exploded rainbow shards
-  var decay = pow(0.025, dt * (phase == 1 ? 2.1 : 4.2))
+  var decay = pow(0.05, dt * (phase == 1 ? 1.15 : 3.2))
+  var maxPixV = 0
   for (var p = 0; p < pixelCount; p++) {
     pixV[p] *= decay
-    if (pixV[p] < 0.015) {
+    if (pixV[p] < 0.012) {
       pixIsShard[p] = 0
-    } else if (pixIsShard[p] == 1 && pixV[p] > 0.04 && pixV[p] < 0.45 && random(1) < 0.09) {
-      pixV[p] = 0.78 + random(0.2)
+    } else if (pixIsShard[p] == 1 && pixV[p] > 0.035 && pixV[p] < 0.40 && random(1) < 0.055) {
+      pixV[p] = 0.55 + random(0.30)
       pixS[p] = 0.25 + random(0.45)
       pixIsShard[p] = 0
     }
+    if (pixV[p] > maxPixV) maxPixV = pixV[p]
   }
 
   whiteFlash = max(0, whiteFlash - dt * 4.5)
@@ -150,8 +152,8 @@ export function beforeRender(delta) {
       waveLife = max(0, waveLife - dt * 1.15)
     }
 
-    var drag = pow(0.16, dt)
-    var grav = 0.09 + burstEnergy * 0.08
+    var drag = pow(0.14, dt)
+    var grav = 0.055 + burstEnergy * 0.055
     var anyAlive = 0
     for (var s = 0; s < MAX_SHARDS; s++) {
       if (sActive[s] == 1) {
@@ -159,14 +161,15 @@ export function beforeRender(delta) {
         sVel[s] = sVel[s] * drag - grav * dt
         sPos[s] += sVel[s] * dt
         sLife[s] -= dt
-        sPhase[s] = mod(sPhase[s] + dt * 9.5, 1)
+        sPhase[s] = mod(sPhase[s] + dt * 8.0, 1)
 
         if (sLife[s] <= 0 || sPos[s] < 0) {
           sActive[s] = 0
         } else if (sPos[s] <= 1.0) {
           var lf = clamp(sLife[s] / sMaxLife[s], 0, 1)
           var tw = 0.35 + 0.65 * pow(wave(sPhase[s]), 2.2)
-          var sv = pow(lf, 0.72) * tw
+          // Smooth, natural quadratic tail-off instead of an abrupt drop at end of life
+          var sv = pow(lf, 1.85) * tw
           var sIdx = clamp(floor(sPos[s] * (pixelCount - 1)), 0, pixelCount - 1)
           if (sv > pixV[sIdx]) {
             pixV[sIdx] = sv
@@ -179,8 +182,8 @@ export function beforeRender(delta) {
       }
     }
 
-    // Brief beat of dark anticipation after shards fade before next seed awakens at base
-    if (anyAlive == 0 && phaseT > 3.0) {
+    // Start the next white seed immediately with zero dead gap once the last shimmer has faded out
+    if (anyAlive == 0 && maxPixV < 0.018 && waveLife <= 0) {
       phase = 0
       phaseT = 0
       orbPos = 0.02

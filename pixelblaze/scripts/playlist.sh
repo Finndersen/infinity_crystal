@@ -35,7 +35,6 @@ case "$MODE" in
     MS="${DUR_MS:-45000}" # default 45s per party pattern
     echo "Loading PARTY / SOUND-REACTIVE playlist (${MS}ms per pattern)..."
     pbz playlist set \
-      "q9xD8TdNBN2ifbzqN:${MS}" \
       "vkQqtXW8A6A7KAruY:${MS}" \
       "tEu6S5RBBFnKxMjBK:${MS}" \
       "wLcigEuZvtQSBn7jv:${MS}" \
@@ -59,7 +58,6 @@ case "$MODE" in
     echo "Loading ALL FAVORITES playlist (${MS}ms per pattern)..."
     pbz playlist set \
       "XW8HEdQn5ZBb5Ky3k:${MS}" \
-      "q9xD8TdNBN2ifbzqN:${MS}" \
       "wDn9FrZh8zZfKweL4:${MS}" \
       "i6zEssHfA9gWDLEwn:${MS}" \
       "vkQqtXW8A6A7KAruY:${MS}" \

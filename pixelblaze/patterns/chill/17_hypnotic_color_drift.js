@@ -1,13 +1,14 @@
 /*
-  17 - Hypnotic Color Drift [Chill Ambient]
+  17 - Hypnotic Color Drift (Domain-Warped Interference Caustics) [Chill Ambient]
   Infinity Crystal — 6 parallel strips (3x 60cm lower + 3x 106cm to apex), 1D mode.
 
-  A deeply relaxing, hypnotic evolution of "slow color shift":
-  - Smoothly glides through harmonious analogous color families from base to apex
-  - Dual golden-ratio breathing waves gently undulate in opposite directions,
-    sculpting velvety light and shadow inside the mirror chamber
-  - Soft opalescent pearl highlights bloom where waves cross, with optional
-    whisper-quiet drifting shimmer glints.
+  A deeply mesmerizing optical-illusion evolution of Hypnotic Color Drift:
+  - Domain-warped 3-harmonic golden-ratio wave interference sculpts fluid caustic
+    ribbons and velvety dark obsidian mirror valleys that never repeat stiffly
+  - Slow breathing dilation waves radiate outward from the 75cm crown girdle
+  - Rich dichroic color alchemy: primary caustic bands drift smoothly across the hue
+    wheel while counter-phase troughs shimmer in split-complementary jewel tones
+  - Delicate slow-gliding opalescent glints drift like stardust through the mirror depth.
 */
 
 export var energyAverage = 0 // exposed for Auto-Vibe live room sound monitoring
@@ -15,54 +16,63 @@ export var frequencyData = array(32)
 
 var CROWN = 75 / 106 // ~0.7075: top diamond crown = last 31cm (~50 LEDs, idx 120..169)
 
-var speed = 0.65
-var depth = 0.55     // 0 = lush velvety ambient room wash, 1 = deep hypnotic mirror valleys
-var shimmer = 0.35   // optional subtle pearlescent sparkle glints
+var speed = 0.50
+var depth = 0.65     // 0 = lush velvety ambient wash, 1 = deep hypnotic caustic valleys
+var shimmer = 0.40   // slow-gliding opalescent pearl glints
 
-export function sliderSpeed(v) { speed = 0.2 + v * 1.6 }
-export function sliderDepth(v) { depth = v }
-export function sliderShimmer(v) { shimmer = v }
+export function sliderSpeed(v) { speed = clamp(v, 0, 1) }
+export function sliderDepth(v) { depth = clamp(v, 0, 1) }
+export function sliderShimmer(v) { shimmer = clamp(v, 0, 1) }
 
-var hueBase = random(1) // starts on a fresh random color family each load
-var wPhase1 = 0
-var wPhase2 = 0
-var breathPhase = 0
+var hueBase = random(1) // fresh random jewel family on every load
+var p1 = random(1)
+var p2 = random(1)
+var p3 = random(1)
+var warpT = random(64)
+var portalT = random(1)
 
-// Subtle slow-breathing pearl glints
-var NUM_GLINTS = 12
-var gIdx = array(NUM_GLINTS)
+// 16 slow-gliding opalescent glints suspended inside the caustic field
+var NUM_GLINTS = 16
+var gPos = array(NUM_GLINTS)
+var gVel = array(NUM_GLINTS)
 var gPhase = array(NUM_GLINTS)
 var gRate = array(NUM_GLINTS)
 var glintV = array(pixelCount)
 
 for (var i = 0; i < NUM_GLINTS; i++) {
-  gIdx[i] = floor(random(pixelCount))
+  gPos[i] = random(1)
+  gVel[i] = (random(1) - 0.5) * 0.04
   gPhase[i] = random(1)
-  gRate[i] = 0.12 + random(0.18)
+  gRate[i] = 0.14 + random(0.22)
 }
 
 export function beforeRender(delta) {
   var dt = min(delta / 1000, 0.1)
+  var spd = 0.18 + speed * 1.45
 
-  // Slow meditative hue wheel drift (~45s full cycle at default speed)
-  hueBase = mod(hueBase + dt * 0.022 * speed, 1)
+  // Meditative hue wheel drift (~55s per full cycle at default speed)
+  hueBase = mod(hueBase + dt * 0.018 * spd, 1)
 
-  // Golden-ratio opposing wave phases so the pattern feels organic & never repeats stiffly
-  wPhase1 = mod(wPhase1 + dt * 0.11 * speed, 1)
-  wPhase2 = mod(wPhase2 - dt * 0.068 * speed, 1)
-  breathPhase = mod(breathPhase + dt * 0.08 * speed, 1)
+  // Irrational golden-ratio counter-flowing harmonic phases (never locks into a stiff loop!)
+  p1 = mod(p1 + dt * 0.095 * spd, 1)
+  p2 = mod(p2 - dt * 0.059 * spd, 1)
+  p3 = mod(p3 + dt * 0.037 * spd, 1)
+  warpT = mod(warpT + dt * 0.24 * spd, 256)
+  portalT = mod(portalT + dt * 0.085 * spd, 1)
 
-  // Update whisper-soft opalescent glints
+  // Update slow-gliding opalescent stardust glints
   for (var p = 0; p < pixelCount; p++) glintV[p] = 0
   if (shimmer > 0.02) {
     for (var i = 0; i < NUM_GLINTS; i++) {
-      gPhase[i] += gRate[i] * speed * dt
+      gPhase[i] += gRate[i] * spd * dt
+      gPos[i] = mod(gPos[i] + gVel[i] * spd * dt + 1, 1)
       if (gPhase[i] >= 1) {
         gPhase[i] = 0
-        gIdx[i] = floor(random(pixelCount))
+        gPos[i] = random(1)
+        gVel[i] = (random(1) - 0.5) * 0.045
       }
-      var gv = pow(sin(gPhase[i] * PI), 3.0) * shimmer * 0.85
-      var idx = clamp(gIdx[i], 0, pixelCount - 1)
+      var gv = pow(sin(gPhase[i] * PI), 3.0) * shimmer * 0.90
+      var idx = clamp(floor(gPos[i] * (pixelCount - 1)), 0, pixelCount - 1)
       if (gv > glintV[idx]) glintV[idx] = gv
     }
   }
@@ -71,27 +81,45 @@ export function beforeRender(delta) {
 export function render(index) {
   var pct = index / pixelCount
 
-  // Two gentle opposing velvet waves
-  var w1 = wave(pct * 1.4 - wPhase1)
-  var w2 = wave(pct * 2.1 - wPhase2 + 0.25)
-  var blend = w1 * 0.6 + w2 * 0.4
+  // 1. Domain-warp space with smooth 3D Perlin curl so waves bend & breathe organically
+  var warp = perlin(pct * 2.2 - warpT * 0.35, warpT * 0.55, 1.3, 17) * 0.18
+  var wPct = pct + warp
 
-  // Subtle breathing swell centered around the girdle / crown transition
-  var breath = 0.85 + 0.15 * wave(breathPhase - abs(pct - CROWN) * 0.8)
+  // 2. Three irrational-ratio counter-flowing harmonic waves (fluid interference caustics!)
+  var w1 = wave(wPct * 1.618 - p1)
+  var w2 = wave(wPct * 2.618 - p2 + 0.31)
+  var w3 = wave(wPct * 4.236 - p3 + 0.67)
 
-  // Depth controls how sculpted the shadows between waves are
-  var floorV = mix(0.45, 0.04, depth)
-  var waveV = pow(blend, mix(1.0, 2.8, depth))
-  var v = clamp((floorV + (1 - floorV) * waveV) * breath, 0, 1)
+  // Constructive interference field + razor-smooth caustic ridge highlights
+  var field = w1 * 0.48 + w2 * 0.34 + w3 * 0.18
+  var caustic = pow(clamp(w1 * w2 * 1.35 + w2 * w3 * 0.45, 0, 1), 1.8)
 
-  // Harmonious analogous hue spread (~60 deg across the crystal height + gentle wave shift)
-  var hue = mod(hueBase + pct * 0.17 + (w1 - w2) * 0.06, 1)
+  // 3. Hypnotic dilation wave radiating gently outward from the 75cm crown girdle
+  var dCrown = abs(pct - CROWN)
+  var portal = 0.68 + 0.32 * wave(dCrown * 2.4 - portalT)
+  var crownHalo = exp(-dCrown * dCrown * 65.0) * (0.15 + 0.25 * wave(portalT + 0.25))
 
-  // Soft opalescent pearl lift where both waves crest together
-  var crest = pow(w1 * w2, 2.0)
+  // Depth sculpts the contrast between glowing caustic ribbons and velvety obsidian valleys
+  var floorV = mix(0.32, 0.015, depth)
+  var sculpted = pow(clamp(field, 0, 1), mix(1.0, 2.6, depth))
+  var baseV = (floorV + (1.0 - floorV) * sculpted) * portal
+  var v = clamp(baseV * 0.78 + caustic * 0.55 + crownHalo, 0, 1)
+
+  // 4. Dichroic color alchemy:
+  //    Primary caustic ribbons glide smoothly across analogous jewel hues, while
+  //    counter-phase pockets & deep folds shift toward a rich split-complementary accent (+0.34)
+  var accentMix = clamp((1.0 - w1) * w2 * 1.15, 0, 1)
+  var hue = mod(hueBase + pct * 0.16 + warp * 0.28 + accentMix * 0.34 + (w3 - 0.5) * 0.08, 1)
+
+  // Opalescent pearl lift where caustic crests peak + gliding stardust glints
   var gv = glintV[index]
-  var sat = clamp(0.92 - crest * 0.35 - gv * 0.85, 0.08, 1)
-  var outV = clamp(v + gv * 0.55, 0, 1)
+  var sat = clamp(0.95 - caustic * 0.42 - gv * 0.85, 0.10, 0.98)
+  var outV = clamp(v + gv * 0.60, 0, 1)
 
-  hsv(hue, sat, pow(outV, 1.55))
+  if (outV < 0.005) {
+    hsv(0, 0, 0)
+    return
+  }
+
+  hsv(hue, sat, pow(outV, 1.6))
 }

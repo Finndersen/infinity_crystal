@@ -30,8 +30,8 @@ push_one "patterns/chill/30_crystal_volcano.js"           "Crystal - Volcanic Er
 push_one "patterns/chill/31_crystal_waterfall.js"         "Crystal - Waterfall & Mist"
 push_one "patterns/chill/32_crystal_abyssal_tide.js"      "Crystal - Abyssal Tide"
 push_one "patterns/chill/33_crystal_forest_fireflies.js"  "Crystal - Forest Fireflies"
+push_one "patterns/chill/34_crystal_jellyfish.js"         "Crystal - Bioluminescent Jellyfish"
 
-push_one "patterns/party/06_sound_dichroic_cathedral.js"  "Crystal Sound - Dichroic Cathedral"
 push_one "patterns/party/07_sound_quartz_supernova.js"    "Crystal Sound - Quartz Supernova"
 push_one "patterns/party/08_sound_crystal_railgun.js"     "Crystal Sound - Railgun"
 push_one "patterns/party/09_sound_bass_swarm.js"          "Crystal Sound - Bass Swarm"

@@ -501,6 +501,7 @@
     { id: "ykgj7pKJEjrHLhPdE", name: "Crystal - Aurora Borealis", cat: "chill", e: 1 },
     { id: "5f8ZXGj3bBTM3FhTc", name: "Crystal - Waterfall & Mist", cat: "chill", e: 1 },
     { id: "bo9m6jv4YQX4Ban6N", name: "Crystal - Abyssal Tide", cat: "chill", e: 1 },
+    { id: "qau7SJDTFN3y9G46B", name: "Crystal - Bioluminescent Jellyfish", cat: "chill", e: 1 },
     { id: "Dc2xK4o38tMzhLqxN", name: "Crystal - Forest Fireflies", cat: "chill", e: 1 },
     { id: "i6zEssHfA9gWDLEwn", name: "Crystal - Bioluminescent Swarm", cat: "chill", e: 2 },
     { id: "vbPzYRP8um6REA7Q5", name: "Crystal - Sandstorm", cat: "chill", e: 2 },
@@ -518,7 +519,6 @@
     { id: "vkQqtXW8A6A7KAruY", name: "Crystal Sound - Quartz Supernova", cat: "sound", e: 3, sr: true },
     { id: "ybaDCt3w7uaB2hsBn", name: "Crystal Sound - Drop Stacker", cat: "sound", e: 3, sr: true },
     { id: "G46C46EKXRfZJMPTi", name: "Crystal Sound - Crown Reactor", cat: "sound", e: 4, sr: true },
-    { id: "q9xD8TdNBN2ifbzqN", name: "Crystal Sound - Dichroic Cathedral", cat: "sound", e: 4, sr: true },
     { id: "j2T5SxxvM7AAArN2A", name: "Crystal Sound - Chaos Dust", cat: "sound", e: 4, sr: true },
     { id: "wLcigEuZvtQSBn7jv", name: "Crystal Sound - Railgun", cat: "sound", e: 4, sr: true },
     { id: "DNbCEwScGHy6iqfY8", name: "Crystal Sound - Bass Swarm", cat: "sound", e: 4, sr: true },
@@ -540,45 +540,41 @@
 
   const DEFAULT_PLAYLISTS = [
     {
-      id: "chill", name: "Chill / Ambient", ms: 90000,
-      items: [
-        "XW8HEdQn5ZBb5Ky3k","ykgj7pKJEjrHLhPdE","i6zEssHfA9gWDLEwn","tAz6mpTKuBpwx7beu",
-        "KefDiwatDTDmEfHh3","bo9m6jv4YQX4Ban6N","5f8ZXGj3bBTM3FhTc","Dc2xK4o38tMzhLqxN",
-        "4WhkxKNkTG6JYQbWP","vbPzYRP8um6REA7Q5","3tLT7QtX8xu8cD5F6","88HhfactHAxTuT69r",
-        "fD8aPb27j4m47PdJg","fHKvcCzXgCPHAtZqF","BbcKgFfeTGiNLuQ4u","LAnnBiQLiNX8QmPNy",
-        "R5vHsbko4G7qRgafN","o3EFRsLiRG49oY28u","796DwxKxJCryCKhrc","Ld385cAb9udaedxtQ",
-        "wDn9FrZh8zZfKweL4","pxH7PgGxoM7WPrFWs","D2xuondCcLLi2jvMr","ro9Gei457fBoxop9Y",
-        "aE5YEvSnbXWsu5ob2","7XT2JNLkLaXc3erFX","8gjB89jqQojktXgc4","FaJD9BrFGvxoSQ2Rg"
-      ]
+      id: "favorites", name: "★ Favorites", ms: 60000,
+      items: []
     },
     {
-      id: "party", name: "Party / Sound", ms: 45000,
+      id: "cozy", name: "Cozy / Chill", ms: 120000,
       items: [
-        "q9xD8TdNBN2ifbzqN","ARA697Zi2PBcg6qqG","vkQqtXW8A6A7KAruY","tEu6S5RBBFnKxMjBK",
-        "wLcigEuZvtQSBn7jv","RFQ83888m35aJfJMZ","DNbCEwScGHy6iqfY8","6tZ3ig9CKQZST3K7Z",
-        "ybaDCt3w7uaB2hsBn","abD4xHabGZPCF4GeY","6ChKWfX6cpCPPMf4K","Sx3GKEEwkpTdfrjAR",
-        "fHKvcCzXgCPHAtZqF","hbYk8SfBoCWMkm4B6","j2T5SxxvM7AAArN2A","G46C46EKXRfZJMPTi"
+        "796DwxKxJCryCKhrc","tAz6mpTKuBpwx7beu","XW8HEdQn5ZBb5Ky3k","KefDiwatDTDmEfHh3",
+        "BbcKgFfeTGiNLuQ4u","88HhfactHAxTuT69r","Dc2xK4o38tMzhLqxN","bo9m6jv4YQX4Ban6N",
+        "qau7SJDTFN3y9G46B","7XT2JNLkLaXc3erFX"
       ]
     },
     {
       id: "nature", name: "Nature", ms: 90000,
       items: [
         "ykgj7pKJEjrHLhPdE","4WhkxKNkTG6JYQbWP","5f8ZXGj3bBTM3FhTc","bo9m6jv4YQX4Ban6N",
-        "Dc2xK4o38tMzhLqxN","vbPzYRP8um6REA7Q5","3tLT7QtX8xu8cD5F6","796DwxKxJCryCKhrc",
-        "88HhfactHAxTuT69r","i6zEssHfA9gWDLEwn"
+        "qau7SJDTFN3y9G46B","Dc2xK4o38tMzhLqxN","vbPzYRP8um6REA7Q5","3tLT7QtX8xu8cD5F6",
+        "796DwxKxJCryCKhrc","i6zEssHfA9gWDLEwn"
       ]
     },
     {
-      id: "cozy", name: "Cozy Evening", ms: 120000,
+      id: "showcase", name: "Prism / Showcase", ms: 75000,
       items: [
-        "796DwxKxJCryCKhrc","tAz6mpTKuBpwx7beu","Dc2xK4o38tMzhLqxN","ykgj7pKJEjrHLhPdE",
-        "bo9m6jv4YQX4Ban6N","4WhkxKNkTG6JYQbWP","5f8ZXGj3bBTM3FhTc","KefDiwatDTDmEfHh3",
-        "XW8HEdQn5ZBb5Ky3k","88HhfactHAxTuT69r","BbcKgFfeTGiNLuQ4u","i6zEssHfA9gWDLEwn"
+        "LAnnBiQLiNX8QmPNy","o3EFRsLiRG49oY28u","R5vHsbko4G7qRgafN","Ld385cAb9udaedxtQ",
+        "fD8aPb27j4m47PdJg","i6zEssHfA9gWDLEwn","88HhfactHAxTuT69r","wDn9FrZh8zZfKweL4",
+        "pxH7PgGxoM7WPrFWs","D2xuondCcLLi2jvMr","ro9Gei457fBoxop9Y","8gjB89jqQojktXgc4"
       ]
     },
     {
-      id: "favorites", name: "★ Favorites", ms: 60000,
-      items: []
+      id: "party", name: "Party / Sound", ms: 45000,
+      items: [
+        "ARA697Zi2PBcg6qqG","vkQqtXW8A6A7KAruY","tEu6S5RBBFnKxMjBK",
+        "wLcigEuZvtQSBn7jv","RFQ83888m35aJfJMZ","DNbCEwScGHy6iqfY8","6tZ3ig9CKQZST3K7Z",
+        "ybaDCt3w7uaB2hsBn","abD4xHabGZPCF4GeY","6ChKWfX6cpCPPMf4K","Sx3GKEEwkpTdfrjAR",
+        "fHKvcCzXgCPHAtZqF","hbYk8SfBoCWMkm4B6","j2T5SxxvM7AAArN2A","G46C46EKXRfZJMPTi"
+      ]
     },
     {
       id: "all", name: "All Curated", ms: 60000,
@@ -586,7 +582,7 @@
     }
   ];
 
-  const STORAGE_KEY = "crystal_remote_playlists_v2";
+  const STORAGE_KEY = "crystal_remote_playlists_v3";
   const HOST_KEY = "crystal_remote_host";
   const ACTIVE_PL_KEY = "crystal_remote_active_pl";
 
@@ -733,21 +729,66 @@
         });
         return saved;
       }
-      // One-time migration from v1: refresh built-in playlists with new patterns while preserving custom user playlists
-      const oldRaw = localStorage.getItem("crystal_remote_playlists_v1");
+      // One-time migration from v2/v1: refresh built-in mood playlists while preserving ★ Favorites & custom playlists
+      const oldRaw = localStorage.getItem("crystal_remote_playlists_v2") || localStorage.getItem("crystal_remote_playlists_v1");
       if (oldRaw) {
         const old = JSON.parse(oldRaw);
-        const defIds = new Set(DEFAULT_PLAYLISTS.map(d => d.id));
-        const custom = old.filter(p => !defIds.has(p.id));
+        const builtInIds = new Set(["chill", "cozy", "nature", "showcase", "party", "favorites", "all"]);
+        const oldFav = old.find(p => p.id === "favorites");
+        const custom = old.filter(p => !builtInIds.has(p.id));
         const migrated = JSON.parse(JSON.stringify(DEFAULT_PLAYLISTS)).concat(custom);
+        if (oldFav && Array.isArray(oldFav.items)) {
+          const newFav = migrated.find(p => p.id === "favorites");
+          if (newFav) { newFav.items = oldFav.items; newFav.ms = oldFav.ms || 60000; }
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
         return migrated;
       }
     } catch {}
     return JSON.parse(JSON.stringify(DEFAULT_PLAYLISTS));
   }
-  function savePlaylists() {
+  let plPushTimer = null;
+  function pushPlaylistsToDevice() {
+    clearTimeout(plPushTimer);
+    plPushTimer = setTimeout(() => {
+      try {
+        const body = new FormData();
+        body.append("data", new Blob([JSON.stringify(playlists)], { type: "application/json" }), "/playlists.json");
+        fetch(`http://${host}/edit`, { method: "POST", body }).catch(() => {});
+      } catch {}
+    }, 600);
+  }
+
+  async function pullPlaylistsFromDevice() {
+    try {
+      const res = await fetch(`http://${host}/playlists.json?t=${Date.now()}`, { cache: "no-store" });
+      const text = res.ok ? (await res.text()).trim() : "";
+      if (!res.ok || !text.startsWith("[")) {
+        // Pixelblaze returns HTTP 200 HTML (not 404) for missing files — seed from this browser if it has favorites
+        if (getFavPlaylist().items.length) pushPlaylistsToDevice();
+        return;
+      }
+      const remote = JSON.parse(text);
+      if (!Array.isArray(remote) || !remote.length) return;
+      remote.forEach(p => { if (p.id === "all" && p.name === "All Favorites") p.name = "All Curated"; });
+      DEFAULT_PLAYLISTS.forEach(def => {
+        if (!remote.some(p => p.id === def.id)) {
+          if (def.id === "favorites") remote.unshift(JSON.parse(JSON.stringify(def)));
+          else remote.splice(Math.min(2, remote.length), 0, JSON.parse(JSON.stringify(def)));
+        }
+      });
+      playlists = remote;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(playlists)); } catch {}
+      updateNowFavUI();
+      if (livePlaylistItems.length) syncActivePlaylistFromDevice(null);
+      renderPlaylists();
+      renderPatternList();
+    } catch {}
+  }
+
+  function savePlaylists(syncToDevice = true) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(playlists)); } catch {}
+    if (syncToDevice) pushPlaylistsToDevice();
   }
 
   function getFavPlaylist() {
@@ -847,6 +888,7 @@
       thumbBusy = false;
       sock.send(JSON.stringify({ getConfig: true }));
       sock.send(JSON.stringify({ getPlaylist: "_defaultplaylist_" }));
+      pullPlaylistsFromDevice();
       if (av.enabled && !document.hidden) setTimeout(startAVPolling, 400);
       sock.send(JSON.stringify({ listPrograms: true }));
       sock.send(JSON.stringify({ sendUpdates: true }));
@@ -1207,8 +1249,10 @@
     }
     const items = validIds.map(id => ({ id, ms: pl.ms }));
     if (!send({ playlist: { id: "_defaultplaylist_", items, position: idx }, save: true })) return;
-    setTimeout(() => send({ sequencerMode: 2, runSequencer: true }), 120);
-    setTimeout(() => send({ activeProgramId: items[idx].id }), 240);
+    // IMPORTANT: send activeProgramId BEFORE runSequencer: true, because Pixelblaze pauses
+    // the sequencer whenever activeProgramId is set!
+    setTimeout(() => send({ activeProgramId: items[idx].id }), 120);
+    setTimeout(() => send({ sequencerMode: 2, runSequencer: true }), 260);
     setTimeout(() => send({ getPlaylist: "_defaultplaylist_" }), 420);
     activePlId = pl.id;
     selectedPlId = pl.id;
@@ -1374,8 +1418,14 @@
         if (isPl && viewingPl) {
           const idx = parseInt(pos, 10) || 0;
           if (viewingPl.id === activePlId && sequencerMode === 2) {
-            send({ playlist: { id: "_defaultplaylist_", position: idx } });
-            send({ activeProgramId: id });
+            const wasCycling = runSequencer;
+            const ids = livePlaylistItems.length ? livePlaylistItems : viewingPl.items.filter(pid => patById[pid]);
+            const liveIdx = ids.indexOf(id);
+            const targetPos = liveIdx >= 0 ? liveIdx : idx;
+            send({ playlist: { id: "_defaultplaylist_", items: ids.map(pid => ({ id: pid, ms: viewingPl.ms })), position: targetPos }, save: true });
+            setTimeout(() => send({ activeProgramId: id }), 120);
+            if (wasCycling) setTimeout(() => send({ sequencerMode: 2, runSequencer: true }), 260);
+            setTimeout(() => send({ getPlaylist: "_defaultplaylist_" }), 420);
             toast("Playing: " + (patById[id]?.name || "Pattern"));
           } else {
             activatePlaylist(viewingPl, idx, true);

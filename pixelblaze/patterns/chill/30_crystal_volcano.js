@@ -22,15 +22,16 @@ var emberGlow = 0.6      // simmering base magma & floating ash embers
 var autoPalette = 0      // OFF by default for authentic molten lava; ON for arcane/plasma vents
 var paletteDrift = random(1)
 
-export function sliderEruptionRate(v) { eruptionRate = v }
-export function sliderIntensity(v) { intensity = v }
-export function sliderEmberGlow(v) { emberGlow = v }
+export function sliderEruptionRate(v) { eruptionRate = clamp(v, 0, 1) }
+export function sliderIntensity(v) { intensity = clamp(v, 0, 1) }
+export function sliderEmberGlow(v) { emberGlow = clamp(v, 0, 1) }
 export function toggleAutoPalette(v) { autoPalette = v }
 
 var magmaT = random(64)
 var state = 0            // 0 = simmering, 1 = pressure surge up chimney, 2 = erupting & cooling
 var stateT = 0
 var nextEruptIn = 5.0
+var curIntensity = 0.65  // per-eruption randomized intensity centered around the Intensity slider
 var surgePos = 0.0
 var craterFlash = 0
 
@@ -61,16 +62,16 @@ for (var p = 0; p < pixelCount; p++) {
 }
 
 function launchLavaBombs() {
-  craterFlash = 1.0
-  var count = floor(10 + intensity * 10)
+  craterFlash = 0.45 + curIntensity * 0.55
+  var count = floor(4 + curIntensity * 16)
   var spawned = 0
   for (var i = 0; i < MAX_BOMBS; i++) {
     if (bActive[i] == 0 && spawned < count) {
       bActive[i] = 1
       bPos[i] = CROWN + random(0.06)
-      // Eject upward into the top 31cm crown; gravity arcs them back down!
-      bVel[i] = (0.22 + random(0.55)) * (0.65 + intensity * 0.55)
-      bHeat[i] = 0.85 + random(0.15)
+      // Eject upward into the top 31cm crown; height & energy vary with curIntensity
+      bVel[i] = (0.16 + random(0.48)) * (0.50 + curIntensity * 0.72)
+      bHeat[i] = 0.65 + curIntensity * 0.25 + random(0.10)
       spawned++
     }
   }
@@ -98,16 +99,21 @@ export function beforeRender(delta) {
       state = 1
       stateT = 0
       surgePos = 0.12
+      // Roll a per-eruption intensity centered around the slider (±0.32, with occasional big blast)
+      var jitter = (random(1) - 0.5) * 0.64
+      if (random(1) < 0.15) jitter += 0.22
+      curIntensity = clamp(intensity + jitter, 0.12, 1.0)
     }
   } else if (state == 1) {
-    // Incandescent magma surges rapidly up the 6-rib chimney toward the 75cm crater
+    // Incandescent magma surges up the 6-rib chimney toward the 75cm crater
     var prevS = surgePos
-    surgePos += dt * (0.65 + intensity * 0.75)
+    surgePos += dt * (0.50 + curIntensity * 0.85)
     var i0 = clamp(floor(prevS * (pixelCount - 1)), 0, pixelCount - 1)
     var i1 = clamp(ceil(min(CROWN + 0.05, surgePos) * (pixelCount - 1)), 0, pixelCount - 1)
+    var sv = 0.55 + curIntensity * 0.45
     for (var k = i0; k <= i1; k++) {
-      lavaV[k] = 0.95
-      lavaHeat[k] = 0.95
+      lavaV[k] = sv
+      lavaHeat[k] = sv
     }
     if (surgePos >= CROWN) {
       state = 2
