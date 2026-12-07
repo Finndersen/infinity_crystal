@@ -79,6 +79,7 @@ A single-page web remote hosted directly on the Pixelblaze — open
 - **Now playing** with a live preview of the LED strip and crown marker
 - Brightness, next, play/pause cycling and off
 - **Playlists** — built-in Chill, Party, Nature and Cozy playlists plus your own, with shuffle
+- **★ Favorites** — star the current pattern from Now Playing to add it to a Favorites playlist
 - **Pattern library** filtered by ambient / sound-reactive, with each pattern's sliders and toggles
   (changes are saved on the device)
 - **Auto-Vibe DJ** — listens to the room through the Sensor Board, scores the music's energy

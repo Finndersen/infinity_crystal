@@ -66,7 +66,7 @@
   }
   .now-sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
 
-  .transport { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .transport { display: grid; grid-template-columns: 1fr 1fr 48px 1fr; gap: 8px; margin-bottom: 14px; }
   .btn {
     border: 1px solid var(--border); background: var(--card2); color: var(--text);
     border-radius: 12px; padding: 11px 10px; font-size: 14px; font-weight: 600;
@@ -78,10 +78,19 @@
     background: linear-gradient(135deg, rgba(255,46,166,0.28), rgba(56,232,255,0.22));
     border-color: rgba(56,232,255,0.45);
   }
+  .btn.shuffle-active {
+    border-color: var(--cyan); color: var(--cyan);
+    background: rgba(56,232,255,0.14); box-shadow: 0 0 10px rgba(56,232,255,0.20);
+  }
   .btn.off-active {
     background: rgba(255,80,80,0.22); border-color: rgba(255,80,80,0.5); color: #ffb3b3;
   }
   .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+  .pl-playing-badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700;
+    color: var(--cyan); background: rgba(56,232,255,0.12); border: 1px solid rgba(56,232,255,0.32);
+    padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: middle;
+  }
 
   .slider-row { margin-top: 8px; }
   .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
@@ -180,6 +189,16 @@
   .e2 { background: rgba(56,232,255,0.16); color: #5ef0ff; }
   .e3 { background: rgba(176,108,255,0.20); color: #d3a6ff; }
   .e4 { background: rgba(255,46,166,0.22); color: #ff7ac7; }
+  .now-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .fav-btn {
+    background: none; border: 1px solid transparent; color: var(--muted);
+    font-size: 17px; line-height: 1; padding: 3px 6px; border-radius: 8px;
+    cursor: pointer; flex-shrink: 0; transition: color 0.15s, transform 0.08s, background 0.15s;
+  }
+  .fav-btn:active { transform: scale(0.88); }
+  .fav-btn.on { color: #ffd166; text-shadow: 0 0 10px rgba(255,209,102,0.55); }
+  .fav-btn.now-fav { font-size: 21px; padding: 5px 8px; background: var(--card2); border-color: var(--border); }
+  .fav-btn.now-fav.on { border-color: rgba(255,209,102,0.45); background: rgba(255,209,102,0.10); }
 
   .live-wrap { position: relative; margin: 10px 0 12px; border-radius: 10px; overflow: hidden; background: #07080e; border: 1px solid var(--border); }
   #liveStrip { display: block; width: 100%; height: 22px; }
@@ -291,7 +310,10 @@
       <span>Now Playing</span>
       <span id="fpsText">—</span>
     </div>
-    <div class="now-title" id="nowTitle">Connecting…</div>
+    <div class="now-head">
+      <div class="now-title" id="nowTitle">Connecting…</div>
+      <button class="fav-btn now-fav" id="btnNowFav" title="Add/remove from Favorites">☆</button>
+    </div>
     <div class="now-sub" id="nowSub">Waiting for Pixelblaze</div>
 
     <div class="live-wrap">
@@ -310,6 +332,7 @@
     <div class="transport">
       <button class="btn" id="btnPlayPause" title="Toggle playlist auto-advance">▶ Cycle</button>
       <button class="btn primary" id="btnNext">⏭ Next</button>
+      <button class="btn" id="btnShuffle" title="Toggle shuffle for active playlist">🔀</button>
       <button class="btn" id="btnPower">⏻ Off</button>
     </div>
 
@@ -554,7 +577,11 @@
       ]
     },
     {
-      id: "all", name: "All Favorites", ms: 60000,
+      id: "favorites", name: "★ Favorites", ms: 60000,
+      items: []
+    },
+    {
+      id: "all", name: "All Curated", ms: 60000,
       items: SEED_PATTERNS.map(p => p.id)
     }
   ];
@@ -696,9 +723,12 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const saved = JSON.parse(raw);
+        // Rename legacy "All Favorites" (id: "all") to "All Curated" so ★ Favorites is unambiguous
+        saved.forEach(p => { if (p.id === "all" && p.name === "All Favorites") p.name = "All Curated"; });
         DEFAULT_PLAYLISTS.forEach(def => {
           if (!saved.some(p => p.id === def.id)) {
-            saved.splice(Math.min(2, saved.length), 0, JSON.parse(JSON.stringify(def)));
+            if (def.id === "favorites") saved.unshift(JSON.parse(JSON.stringify(def)));
+            else saved.splice(Math.min(2, saved.length), 0, JSON.parse(JSON.stringify(def)));
           }
         });
         return saved;
@@ -719,6 +749,48 @@
   function savePlaylists() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(playlists)); } catch {}
   }
+
+  function getFavPlaylist() {
+    let pl = playlists.find(p => p.id === "favorites");
+    if (!pl) {
+      pl = { id: "favorites", name: "★ Favorites", ms: 60000, items: [] };
+      playlists.unshift(pl);
+      savePlaylists();
+    }
+    return pl;
+  }
+  function isFavorite(id) {
+    return !!(id && getFavPlaylist().items.includes(id));
+  }
+  function updateNowFavUI() {
+    const btn = $("btnNowFav");
+    if (!btn) return;
+    const on = isFavorite(activeId);
+    btn.textContent = on ? "★" : "☆";
+    btn.classList.toggle("on", on);
+    btn.title = on ? "Remove from ★ Favorites" : "Add to ★ Favorites";
+  }
+  function toggleFavorite(id) {
+    if (!id) return;
+    const fav = getFavPlaylist();
+    const idx = fav.items.indexOf(id);
+    const name = patById[id]?.name || "Pattern";
+    if (idx >= 0) {
+      fav.items.splice(idx, 1);
+      toast(`Removed from ★ Favorites: ${name}`);
+    } else {
+      fav.items.push(id);
+      toast(`★ Added to Favorites: ${name}`);
+    }
+    savePlaylists();
+    updateNowFavUI();
+    renderPlaylists();
+    renderPatternList();
+  }
+  $("btnNowFav").addEventListener("click", () => {
+    if (!activeId) return;
+    toggleFavorite(activeId);
+  });
 
   let toastTimer = null;
   function toast(msg) {
@@ -867,6 +939,7 @@
         const pObj = patById[activeId];
         const name = msg.activeProgram.name || (pObj && pObj.name) || activeId;
         $("nowTitle").innerHTML = (isSoundReactive(pObj || { name }) ? SR_SVG + " " : "") + name;
+        updateNowFavUI();
         activeControlKeys = Object.keys(msg.activeProgram.controls || {});
         renderLiveControls(activeControlKeys, savedControlsById[activeId] || {});
         updateTransportUI();
@@ -972,6 +1045,11 @@
     const cycling = (sequencerMode === 2 && runSequencer);
     $("btnPlayPause").textContent = cycling ? "⏸ Hold" : "▶ Cycle";
     $("btnPlayPause").classList.toggle("primary", !cycling && sequencerMode === 2);
+    const shBtn = $("btnShuffle");
+    if (shBtn) {
+      shBtn.classList.toggle("shuffle-active", shuffleOn);
+      shBtn.title = shuffleOn ? "Shuffle ON — tap for normal order" : "Shuffle OFF — tap to shuffle queue";
+    }
     updateProgressUI();
   }
 
@@ -1137,6 +1215,7 @@
     hasSyncedInitialPl = true;
     livePlaylistItems = [...validIds];
     localStorage.setItem(ACTIVE_PL_KEY, pl.id);
+    updateTransportUI();
     renderPlaylists();
     renderPatternList();
     toast(explicitTrack
@@ -1177,26 +1256,52 @@
     const isPlaying = (pl.id === activePlId && sequencerMode === 2);
     bar.innerHTML = `
       <div>
-        <div class="pl-bar-title">${pl.name}</div>
+        <div class="pl-bar-title">${pl.name}${isPlaying ? `<span class="pl-playing-badge"><span class="pl-live-dot"></span>Playing</span>` : ""}</div>
         <div class="pl-bar-sub">${pl.items.length} patterns • ${fmtDur(pl.ms)} per pattern</div>
       </div>
       <div class="pl-bar-actions">
         <button class="btn btn-sm" id="btnBarEdit" title="Edit playlist">✎ Edit</button>
-        <button class="btn btn-sm" id="btnBarShuffle" title="Shuffle play this playlist" style="${(isPlaying && shuffleOn) ? "border-color:var(--cyan);color:var(--cyan);background:rgba(56,232,255,0.14)" : ""}">🔀 Shuffle</button>
-        <button class="btn btn-sm ${isPlaying ? "" : "primary"}" id="btnBarPlay">${isPlaying ? "● Playing" : "▶ Play"}</button>
+        ${isPlaying ? "" : `
+          <button class="btn btn-sm" id="btnBarShuffle" title="Launch playlist in random order">🔀 Shuffle</button>
+          <button class="btn btn-sm primary" id="btnBarPlay" title="Launch playlist in order">▶ Play</button>
+        `}
       </div>`;
-    $("btnBarShuffle").addEventListener("click", () => {
-      shuffleOn = true;
-      localStorage.setItem(SHUFFLE_KEY, "1");
-      activatePlaylist(pl, 0, false, true);
-    });
     $("btnBarEdit").addEventListener("click", () => openModal(pl.id));
-    $("btnBarPlay").addEventListener("click", () => {
-      shuffleOn = false;
-      localStorage.setItem(SHUFFLE_KEY, "0");
-      activatePlaylist(pl, 0, false, false);
-    });
+    if (!isPlaying) {
+      $("btnBarShuffle").addEventListener("click", () => {
+        shuffleOn = true;
+        localStorage.setItem(SHUFFLE_KEY, "1");
+        activatePlaylist(pl, 0, false, true);
+      });
+      $("btnBarPlay").addEventListener("click", () => {
+        shuffleOn = false;
+        localStorage.setItem(SHUFFLE_KEY, "0");
+        activatePlaylist(pl, 0, false, false);
+      });
+    }
   }
+
+  $("btnShuffle").addEventListener("click", () => {
+    shuffleOn = !shuffleOn;
+    localStorage.setItem(SHUFFLE_KEY, shuffleOn ? "1" : "0");
+    updateTransportUI();
+    const activePl = playlists.find(p => p.id === activePlId);
+    if (activePl && sequencerMode === 2) {
+      let ids = activePl.items.filter(id => patById[id]);
+      if (shuffleOn) {
+        ids = activeId && ids.includes(activeId)
+          ? [activeId, ...shuffleArr(ids.filter(id => id !== activeId))]
+          : shuffleArr(ids);
+      }
+      const curIdx = Math.max(0, ids.indexOf(activeId));
+      const items = ids.map(id => ({ id, ms: activePl.ms }));
+      send({ playlist: { id: "_defaultplaylist_", items, position: curIdx }, save: true });
+      livePlaylistItems = [...ids];
+      toast(shuffleOn ? "Shuffle ON — queue reshuffled" : "Shuffle OFF — normal order");
+    } else {
+      toast(shuffleOn ? "Shuffle ON" : "Shuffle OFF");
+    }
+  });
 
   const SR_SVG = `<span class="sr-icon" title="Sound-reactive"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="6" width="2.2" height="4" rx="1"/><rect x="5" y="2.5" width="2.2" height="11" rx="1"/><rect x="9" y="4.5" width="2.2" height="7" rx="1"/><rect x="13" y="1" width="2.2" height="14" rx="1"/></svg></span>`;
   function isSoundReactive(p) {
@@ -1230,23 +1335,37 @@
     }
 
     if (!list.length) {
-      $("patList").innerHTML = `<div style="color:var(--muted);font-size:13px;padding:10px 4px">${isPl ? "This playlist has no patterns yet. Tap Edit to add some." : "No matching patterns."}</div>`;
+      const emptyMsg = (isPl && viewingPl && viewingPl.id === "favorites")
+        ? "No favorites yet. Tap ☆ on any pattern or in Now Playing to add it here!"
+        : (isPl ? "This playlist has no patterns yet. Tap Edit to add some." : "No matching patterns.");
+      $("patList").innerHTML = `<div style="color:var(--muted);font-size:13px;padding:10px 4px">${emptyMsg}</div>`;
       return;
     }
 
-    $("patList").innerHTML = list.map((p, i) => `
+    $("patList").innerHTML = list.map((p, i) => {
+      const favOn = isFavorite(p.id);
+      return `
       <div class="pat-item ${p.id === activeId ? "active" : ""}" data-id="${p.id}" data-pos="${p.plPos !== undefined ? p.plPos : ""}">
         <div class="pat-row-top">
           <span>${p.plPos !== undefined ? `<span style="color:var(--muted);margin-right:8px;font-size:12px">${i + 1}.</span>` : ""}${p.name}</span>
           <span class="pat-tags">
             ${isSoundReactive(p) ? SR_SVG : ""}
             ${p.e ? `<span class="e-badge e${p.e}">E${p.e}</span>` : ""}
+            <button class="fav-btn ${favOn ? "on" : ""}" data-fav="${p.id}" title="${favOn ? "Remove from Favorites" : "Add to Favorites"}">${favOn ? "★" : "☆"}</button>
           </span>
         </div>
         <canvas class="pat-thumb" width="240" height="18" data-thumb="${p.id}"></canvas>
-      </div>`).join("");
+      </div>`;
+    }).join("");
 
     queueThumbs(list.map(p => p.id));
+
+    $("patList").querySelectorAll(".fav-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleFavorite(btn.dataset.fav);
+      });
+    });
 
     $("patList").querySelectorAll(".pat-item").forEach(el => {
       el.addEventListener("click", () => {
@@ -1276,7 +1395,7 @@
     $("modalTitle").textContent = plId ? "Edit Playlist" : "New Playlist";
     $("plNameInput").value = pl.name;
     $("plDurInput").value = String(pl.ms || 60000);
-    $("btnModalDelete").style.display = plId ? "inline-flex" : "none";
+    $("btnModalDelete").style.display = (plId && plId !== "favorites") ? "inline-flex" : "none";
 
     const selected = new Set(pl.items);
     $("plCheckList").innerHTML = patterns.map(p => `
@@ -1308,6 +1427,7 @@
       selectedPlId = newId;
     }
     savePlaylists();
+    updateNowFavUI();
     renderPlaylists();
     renderPatternList();
     closeModal();
@@ -1320,6 +1440,7 @@
     if (selectedPlId === editingPlId) selectedPlId = playlists[0] ? playlists[0].id : "";
     if (activePlId === editingPlId) activePlId = "";
     savePlaylists();
+    updateNowFavUI();
     renderPlaylists();
     renderPatternList();
     closeModal();
