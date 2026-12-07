@@ -15,6 +15,7 @@ Usage: uv run docs/images/stabilise_clip.py <in.mp4> <out.mp4> [--crop 0.08] [--
 """
 import argparse
 import subprocess
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 import cv2
@@ -48,21 +49,38 @@ DARK_LEVEL = 45      # pedestal pixels are darker than this (0-255 grey)
 BRIGHT_LEVEL = 170   # LED glow on the pedestal is brighter than this; never tracked
 
 
-def read_frames(path: str) -> tuple[list[np.ndarray], float]:
+TRACK_WIDTH = 540  # motion is measured on frames downscaled to this width
+
+
+def iter_frames(path: str) -> Iterator[np.ndarray]:
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
         raise FileNotFoundError(path)
-    fps = cap.get(cv2.CAP_PROP_FPS)
-    frames: list[np.ndarray] = []
-    while True:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        frames.append(frame)
+    try:
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                return
+            yield frame
+    finally:
+        cap.release()
+
+
+def video_info(path: str) -> tuple[int, int, float]:
+    cap = cv2.VideoCapture(path)
+    if not cap.isOpened():
+        raise FileNotFoundError(path)
+    w, h, fps = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)), cap.get(cv2.CAP_PROP_FPS)
     cap.release()
-    if len(frames) < 2:
-        raise ValueError(f"{path}: need at least 2 frames, got {len(frames)}")
-    return frames, fps
+    return w, h, fps
+
+
+def tracking_frames(path: str, scale: float) -> list[np.ndarray]:
+    grays = [cv2.resize(cv2.cvtColor(f, cv2.COLOR_BGR2GRAY), None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+             for f in iter_frames(path)]
+    if len(grays) < 2:
+        raise ValueError(f"{path}: need at least 2 frames, got {len(grays)}")
+    return grays
 
 
 def find_pedestal(gray: np.ndarray, margin: float = 0.3) -> Box:
@@ -103,15 +121,30 @@ def estimate_motion(prev: np.ndarray, curr: np.ndarray, mask: np.ndarray) -> Mot
     return Motion(float(m[0, 2]), float(m[1, 2]), float(np.arctan2(m[1, 0], m[0, 0])), float(np.log(scale)))
 
 
+def is_plausible(m: Motion, width: int) -> bool:
+    """A handheld phone can't shift, turn or zoom much between consecutive frames; a bigger
+    estimate means the tracker latched onto the wrong features."""
+    return max(abs(m.dx), abs(m.dy)) < 0.08 * width and abs(m.da) < 0.03 and abs(m.ds) < 0.03
+
+
 def camera_path(grays: list[np.ndarray]) -> np.ndarray:
     h, w = grays[0].shape
     pedestal = find_pedestal(grays[0])
     path = [np.zeros(4)]
+    last = NO_MOTION
+    rejected = 0
     for prev, curr in zip(grays, grays[1:]):
         # Follow the pedestal as the camera drifts so the mask stays on it.
         box = pedestal.shifted(path[-1][0], path[-1][1], w, h)
         m = estimate_motion(prev, curr, tracking_mask(prev, box))
+        if is_plausible(m, w):
+            last = m
+        else:
+            m = last  # assume the camera kept moving as it was
+            rejected += 1
         path.append(path[-1] + (m.dx, m.dy, m.da, m.ds))
+    if rejected:
+        print(f"  rejected {rejected} implausible motion estimate(s)")
     return np.array(path)
 
 
@@ -133,24 +166,25 @@ def correction_matrix(c: np.ndarray, centre: tuple[float, float], crop: float) -
 
 
 def stabilise(src: str, dst: str, crop: float, smooth_s: float) -> None:
-    frames, fps = read_frames(src)
-    trajectory = camera_path([cv2.cvtColor(f, cv2.COLOR_BGR2GRAY) for f in frames])
+    w, h, fps = video_info(src)
+    scale = min(1.0, TRACK_WIDTH / w)
+    trajectory = camera_path(tracking_frames(src, scale))
+    trajectory[:, :2] /= scale
     corrections = gaussian_smooth(trajectory, smooth_s * fps) - trajectory
 
-    h, w = frames[0].shape[:2]
     ff = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}",
          "-r", f"{fps}", "-i", "-", "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", dst],
         stdin=subprocess.PIPE,
     )
     assert ff.stdin is not None
-    for frame, c in zip(frames, corrections):
+    for frame, c in zip(iter_frames(src), corrections):
         m = correction_matrix(c, (w / 2, h / 2), crop)
         ff.stdin.write(cv2.warpAffine(frame, m, (w, h), borderMode=cv2.BORDER_REFLECT).tobytes())
     ff.stdin.close()
     if ff.wait() != 0:
         raise RuntimeError(f"ffmpeg failed writing {dst}")
-    print(f"{src}: {len(frames)} frames, max correction {np.abs(corrections[:, :2]).max():.1f}px")
+    print(f"{src}: {len(corrections)} frames, max correction {np.abs(corrections[:, :2]).max() * scale:.1f}px at {TRACK_WIDTH}px wide")
 
 
 def main() -> None:
