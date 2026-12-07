@@ -279,7 +279,7 @@ export function render(index) {
   var hueShift = autoPalette ? paletteDrift : 0
 
   var cloudHue = mod(0.62 + hueShift, 1)       // cool overcast charcoal-slate grey
-  var rainHue = mod(0.56 + hueShift, 1)        // cool icy rain cyan-blue
+  var rainHue = mod(0.57 + hueShift, 1)        // crisp watery sky-blue rain
   var lightHue = mod(0.60 + hueShift * 0.3, 1) // crisp electric blue-white lightning
 
   var outV = 0
@@ -343,21 +343,21 @@ export function render(index) {
       }
     }
   } else {
-    // --- LOWER 6-RIB BODY (0..75cm): Crisp Dripping Raindrops + Base Splash + Cloud-to-Ground Bolt ---
+    // --- LOWER 6-RIB BODY (0..75cm): Crisp Blue Raindrops + Base Splash + Cloud-to-Ground Bolt ---
     var rv = rainV[index]
     if (rv > 0.01) {
       outV = rv * 0.85 // crisp, clearly brighter than the ultra-dim dark-grey clouds
       outH = mod(rainHue + (1.0 - pct / CROWN) * 0.03, 1)
-      outS = clamp(0.58 - rv * 0.32, 0.14, 0.68)
+      outS = clamp(0.82 - rv * 0.20, 0.62, 0.84) // watery sky-blue: clearly blue without looking heavy/dark
     }
 
-    // Subtle shimmering puddle splash glint right at the pedestal base (0..4.5%)
+    // Subtle shimmering blue puddle splash glint right at the pedestal base (0..4.5%)
     if (splashV > 0.03 && pct < 0.045) {
       var sv = pow(1.0 - pct / 0.045, 2.2) * splashV * 0.42
       if (sv > outV) {
         outV = sv
         outH = mod(rainHue - 0.02, 1)
-        outS = 0.22
+        outS = 0.58
       }
     }
 
