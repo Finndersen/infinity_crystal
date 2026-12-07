@@ -48,20 +48,17 @@ crystal's geometry, all controllable from a custom phone remote.
 
 ## 🗺️ What's in this repo
 
-```
-infinity_crystal/
-├── docs/
-│   ├── BUILD.md              ← start here: materials, fabrication & assembly guide
-│   └── images/               ← banner/logo art (+ build photos)
-├── cad/                      ← parametric CAD model & browser-based design tool
-│   ├── index.html            ← open in a browser: live 3D model, sliders, exports
-│   ├── exports/              ← ready-to-fabricate files (panel DXFs, base STL)
-│   └── designs/as_built.json ← the exact configuration that was built
-└── pixelblaze/               ← everything for the LED controller
-    ├── patterns/             ← 19 ambient + 13 sound-reactive patterns
-    ├── remote.html           ← custom phone remote, hosted on the Pixelblaze
-    └── scripts/              ← deploy helpers
-```
+- 📖 **Build guide** — [`docs/BUILD.md`](docs/BUILD.md). Start here: materials list, fabrication,
+  LED wiring and step-by-step assembly.
+- ✂️ **Ready-to-make files** — [`cad/exports/`](cad/exports/): laser-cut panel DXFs with a cut list,
+  and the pedestal STL for 3D printing.
+- 📐 **Parametric design tool** — [`cad/`](cad/): open [`index.html`](cad/index.html) in a browser
+  to reshape the crystal and export new files. [`as_built.json`](cad/designs/as_built.json) is the
+  exact design that was built.
+- 🌈 **LED patterns** — [`pixelblaze/patterns/`](pixelblaze/patterns/): 19 ambient and 13
+  sound-reactive Pixelblaze patterns.
+- 📱 **Phone remote** — [`pixelblaze/remote.html`](pixelblaze/remote.html): a web remote hosted on
+  the Pixelblaze, plus [deploy scripts](pixelblaze/scripts/).
 
 ## 🛠️ Build your own
 
