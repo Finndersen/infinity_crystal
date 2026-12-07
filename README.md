@@ -3,7 +3,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/pattern-strip.gif" alt="Six clips of the finished Infinity Crystal running different light patterns" width="100%">
+  <a href="https://youtu.be/5Ytt2aXNGn8"><img src="docs/images/pattern-strip.gif" alt="Six clips of the finished Infinity Crystal running different light patterns" width="100%"></a>
+  <br>
+  <a href="https://youtu.be/5Ytt2aXNGn8"><img src="https://img.shields.io/badge/▶_watch_the_full_video-YouTube-ff0000?style=flat-square&logo=youtube&logoColor=white" alt="Watch the full video on YouTube"></a>
 </p>
 
 <p align="center">
