@@ -27,24 +27,10 @@ For a video, drag an .mp4 into a GitHub issue/PR comment to get a user-attachmen
 
 ## ✨ What is it?
 
-The Infinity Crystal is a hexagonal crystal sculpture built from **ten flat acrylic panels** with a
-reflective mirror film. Ultra-narrow COB LED strips run up the inside of the seams, and because every
-panel is a mirror, each line of light is reflected again and again — so the crystal appears to
-contain far more light, and far more depth, than it physically has.
+I've got a history of infinity-mirror projects so when I saw [@foxlightlabs](https://www.instagram.com/foxlightlabs/)'s magical light crystal I knew I had to make my own. 
 
-It stands on a **3D-printed pedestal** that hides the controller and doubles as the assembly jig
-that holds the panels in shape while they're glued. A **Pixelblaze** controller with a microphone
-board drives a library of custom ambient and sound-reactive patterns choreographed to the
-crystal's geometry, all controllable from a custom phone remote.
+I tweaked the design a bit with a purpose-built CAD interface (using my [Cadabra](https://github.com/finndersen/cadabra) Claude plugin), got the parts fabricated and put it all together.  It wasn't actually that difficult and looks really cool so now I'm sharing the design files and construction process here so anyone can make one themselves!
 
-| | |
-|---|---|
-| **Size** | 90 cm tall, 38 cm wide at the girdle, on a 75 mm pedestal |
-| **Shape** | 6-sided, diamond-faceted: 6 lower panels, 3 crown panels, 1 cap |
-| **Panels** | 3 mm semi-reflective mirror acrylic (or clear acrylic + mirror film), laser cut from the included DXFs |
-| **Base** | Single-piece FDM print (PETG/PLA), large-format bed |
-| **Light** | 6 × ultra-narrow 2.7 mm COB WS2812B strips (160 LED/m, 5 V) — one 5 m reel, 798 LEDs |
-| **Brains** | Pixelblaze V3 + Sensor Expansion Board (mic / 32-band FFT) |
 
 ## 🗺️ What's in this repo
 
