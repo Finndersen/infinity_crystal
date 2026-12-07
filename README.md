@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <b>A 90 cm faceted crystal made of mirrored acrylic, lit from inside its seams by 798 addressable LEDs —<br>
-  every streak of light bounces between the panels into an endless glowing tunnel.</b>
+  <b>A 1m tall faceted crystal made of mirrored acrylic panels, lit from inside its seams by 798 addressable LEDs —<br>
+  creating an infinite reflecting world and enabling endless possibilities of mesmerising patterns</b>
 </p>
 
 <p align="center">
