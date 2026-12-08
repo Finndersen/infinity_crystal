@@ -16,7 +16,7 @@
 <p align="center">
   <a href="docs/BUILD.md"><img src="https://img.shields.io/badge/build_it-DIY_guide-ff4fd8?style=for-the-badge" alt="DIY build guide"></a>
   <a href="cad/"><img src="https://img.shields.io/badge/customise-parametric_CAD-a46bff?style=for-the-badge" alt="Parametric CAD"></a>
-  <a href="pixelblaze/"><img src="https://img.shields.io/badge/light_it-32_patterns-5ef0ff?style=for-the-badge" alt="Pixelblaze patterns"></a>
+  <a href="pixelblaze/"><img src="https://img.shields.io/badge/light_it-38_patterns-5ef0ff?style=for-the-badge" alt="Pixelblaze patterns"></a>
 </p>
 
 ---
@@ -41,8 +41,8 @@ I tweaked the design a bit with a purpose-built CAD interface (using my [Cadabra
 - 📐 **Parametric design tool** — [`cad/`](cad/): open [`index.html`](cad/index.html) in a browser
   to reshape the crystal and export new files. [`as_built.json`](cad/designs/as_built.json) is the
   exact design that was built.
-- 🌈 **LED patterns** — [`pixelblaze/patterns/`](pixelblaze/patterns/): 19 ambient and 13
-  sound-reactive Pixelblaze patterns.
+- 🌈 **LED patterns** — [`pixelblaze/patterns/`](pixelblaze/patterns/): 24 ambient and 14
+  party / sound-reactive Pixelblaze patterns.
 - 📱 **Phone remote** — [`pixelblaze/remote.html`](pixelblaze/remote.html): a web remote hosted on
   the Pixelblaze, plus [deploy scripts](pixelblaze/scripts/).
 
@@ -85,7 +85,7 @@ See [cad/README.md](cad/README.md) for details.
 
 <!-- TODO(finn): GIF or short clip of a couple of patterns running. -->
 
-The [`pixelblaze/`](pixelblaze/) folder contains **32 patterns** written specifically for this
+The [`pixelblaze/`](pixelblaze/) folder contains **38 patterns** written specifically for this
 crystal's geometry — they know where the six lower ribs end and the three crown ridges begin, so
 effects can burst at the girdle, race to the apex, or rain down from the crown.
 

@@ -31,6 +31,10 @@ push_one "patterns/chill/31_crystal_waterfall.js"         "Crystal - Waterfall &
 push_one "patterns/chill/32_crystal_abyssal_tide.js"      "Crystal - Abyssal Tide"
 push_one "patterns/chill/33_crystal_forest_fireflies.js"  "Crystal - Forest Fireflies"
 push_one "patterns/chill/34_crystal_jellyfish.js"         "Crystal - Bioluminescent Jellyfish"
+push_one "patterns/chill/35_prism_rings.js"               "Crystal - Ascending Rings"
+push_one "patterns/chill/38_rainbow_ants.js"              "Crystal - Rainbow Ants"
+push_one "patterns/chill/39_crystal_pendulum.js"          "Crystal - Wave Pendulum"
+push_one "patterns/chill/40_orbital_resonance.js"         "Crystal - Orbital Resonance"
 
 push_one "patterns/party/07_sound_quartz_supernova.js"    "Crystal Sound - Quartz Supernova"
 push_one "patterns/party/08_sound_crystal_railgun.js"     "Crystal Sound - Railgun"
@@ -44,5 +48,7 @@ push_one "patterns/party/16_sound_spectral_ripples.js"    "Crystal Sound - Spect
 push_one "patterns/party/19_sound_chaos_dust.js"          "Crystal Sound - Chaos Dust"
 push_one "patterns/party/21_sound_crown_reactor.js"       "Crystal Sound - Crown Reactor"
 push_one "patterns/party/25_sound_disco_strobe.js"        "Crystal Sound - Disco Strobe"
+push_one "patterns/party/36_sound_symphony_odyssey.js"    "Crystal Sound - Symphony Odyssey"
+push_one "patterns/party/37_jakes_rainbow_chaos.js"       "Crystal - Jake's Rainbow Chaos"
 
-echo "Done! All 32 patterns saved to Pixelblaze."
+echo "Done! All 38 patterns saved to Pixelblaze."

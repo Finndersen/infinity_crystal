@@ -12,11 +12,13 @@ export var frequencyData = array(32)
 
 var starDensity = 0.65
 var meteorRate = 0.45
+var meteorSpeed = 0.50
 var nebulaGlow = 0.25
 
-export function sliderStarDensity(v) { starDensity = 0.2 + v * 0.8 }
-export function sliderMeteorRate(v) { meteorRate = v }
-export function sliderNebulaGlow(v) { nebulaGlow = v }
+export function sliderStarDensity(v) { starDensity = 0.2 + clamp(v, 0, 1) * 0.8 }
+export function sliderMeteorRate(v) { meteorRate = clamp(v, 0, 1) }
+export function sliderMeteorSpeed(v) { meteorSpeed = clamp(v, 0, 1) }
+export function sliderNebulaGlow(v) { nebulaGlow = clamp(v, 0, 1) }
 
 var MAX_STARS = 34
 var stIdx = array(MAX_STARS)
@@ -107,7 +109,7 @@ export function beforeRender(delta) {
         if (mActive[m] == 0) {
           mActive[m] = 1
           mPos[m] = 1.0
-          mVel[m] = -(0.55 + random(0.65))
+          mVel[m] = -(0.55 + random(0.65)) * (0.25 + meteorSpeed * 1.50)
           mHue[m] = (random(1) < 0.7) ? (0.55 + random(0.08)) : 0.85
           break
         }
