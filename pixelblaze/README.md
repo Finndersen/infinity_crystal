@@ -2,7 +2,7 @@
 
 <!-- TODO(finn): screenshot of remote.html on a phone, and/or a GIF of patterns running. -->
 
-Thirty-two LED patterns and a custom phone remote for a
+Thirty-eight LED patterns and a custom phone remote for a
 [Pixelblaze V3](https://electromage.com/pixelblaze) + Sensor Expansion Board, written specifically
 for the Infinity Crystal's geometry.
 
@@ -46,10 +46,14 @@ the girdle, lightning in the crown, sparks shattering at the apex.
 | **Abyssal Tide** | Moonlit surface waves above deep bioluminescence |
 | **Forest Fireflies** | Mossy ground mist, a twilight canopy and blinking fireflies |
 | **Bioluminescent Jellyfish** | Pulsing crown bell with cascading bioluminescent tentacle ripples and cilia sparkles |
+| **Ascending Rings** | Luminous rings rising up the ribs, refracting at the 75 cm girdle and echoing down from the apex |
+| **Rainbow Ants** | Twitching neon-rainbow ants scurrying along the ribs with crossing sparks and periodic marching columns |
+| **Wave Pendulum** | Nine liquid-gold and sapphire orbs swinging at staggered harmonic frequencies from unison through polyrhythm |
+| **Orbital Resonance** | Six Keplerian harmonic planets with silky braided trails orbiting a breathing singularity with syzygy rings |
 
-### 🔊 Sound-reactive — [`patterns/party/`](patterns/party/)
+### 🔊 Sound-reactive & Party — [`patterns/party/`](patterns/party/)
 
-Require the Sensor Expansion Board. Beat detection is self-normalising — bass, treble and spectral
+Require the Sensor Expansion Board (except *Jake's Rainbow Chaos*). Beat detection is self-normalising — bass, treble and spectral
 flux are measured against their own rolling baselines — so they respond at any volume, even with the
 microphone enclosed in the base. Each falls back to a demo animation when no Sensor Board is present.
 
@@ -58,7 +62,7 @@ microphone enclosed in the base. Each falls back to a demo animation when no Sen
 | **Quartz Supernova** | Twinkling quartz in breakdowns; kicks launch shockwaves to the apex |
 | **Crystal Railgun** | Bass-fired bolts up the lower "barrel", shattering at the apex |
 | **Bass-Fed Swarm** | Calm cobalt dashes that stretch into blazing ribbons as the music swells |
-| **Drop Stacker** | Beats drop glowing blocks that stack up and shatter when full |
+| **Drop Stacker** | Beats and melodies drop distinct rainbow Tetris blocks that stack up and shatter when full |
 | **Frequency Fountain** | Bass orbs, mid streaks and treble Tesla arcs in the crown |
 | **Kinetic Sparks** | Kick-launched volleys of sparks |
 | **Spectrum Spire** | A 32-band equaliser mapped up the crystal |
@@ -67,6 +71,8 @@ microphone enclosed in the base. Each falls back to a demo animation when no Sen
 | **Chaos Dust** | High-energy firework dust |
 | **Crown Reactor** | Bass pistons in the lower pillar, overcharging the crown |
 | **Disco Strobe** | Beat-synced zone strobes and a mirrorball sparkle |
+| **Symphony Odyssey** | Pure music-locked dark void with beat flashes, 12 pitch-mapped melody bands, girdle snare ring and crown hi-hat sparkles |
+| **Jake's Rainbow Chaos** | Six-mode high-energy blackout chaos: strobes, hyper-whip sweeps, ricocheting rainbow slices, slams and sudden drops |
 
 Every pattern exposes sliders (speed, palette, sensitivity…) and most have an **Auto Palette**
 toggle that slowly cycles colours and starts each load on a random palette.
